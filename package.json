@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,6 +16,7 @@
     "test": "node --test",
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
+    "worker": "node worker/index.ts",
     "db:seed": "node src/prisma/seed.ts",
     "check:ingest": "node scripts/check-ingest.ts"
   },

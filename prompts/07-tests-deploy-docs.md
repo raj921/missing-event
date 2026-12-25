@@ -3,7 +3,7 @@
 **Branch:** plan-07-tests-deploy-docs
 
 ## Request
-Write focused automated tests on the highest-risk failure paths, deploy the web app + persistent worker + Postgres on free tiers, verify every reviewer test scenario live in an incognito browser (laptop + phone), write `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md`, prune `CLAUDE.md`, and generate the Paxel report.
+Write focused automated tests on the highest-risk failure paths, deploy the web app + persistent worker + Postgres on Railway, verify every reviewer test scenario live in an incognito browser (laptop + phone), write `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md`, prune `CLAUDE.md`, and generate the Paxel report.
 
 ## Goal
 A live, verified URL that survives every reviewer stress test, paired with crisp one-page engineering docs written in my own words and a complete `/ai` folder.
@@ -12,7 +12,7 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 - New features or visual overhauls (only bug fixes and polish discovered during live testing)
 
 ## Decisions
-- **Decision:** Ship the final version to the hosts already running since Plan 03: web app on Vercel, worker on one always-on Fly.io machine, Postgres on Supabase. — **Why:** The worker never sleeps, so retries stay reliable for the 14-day evaluation window. Plan 03 has the limits we checked.
+- **Decision:** Ship the final version to the Railway project running since Plan 03: `web`, an always-on `worker`, and Postgres. — **Why:** The worker never sleeps, so retries stay reliable for the 14-day evaluation window. Plan 03 has the limits we checked.
 
 ## Context
 - **Skills / Docs:** `CLAUDE.md`, all prior `prompts/01`–`06` Close-Out Reports.
@@ -37,7 +37,7 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 
 ## Implementation Steps
 1. Write and run the automated test suite (`npm test`).
-2. Deploy the final Web App and Delivery Worker to the Plan 03 hosts; run pending migrations and check the seed data. Confirm `ALLOW_PRIVATE_TARGETS` is not set.
+2. Deploy the final Web App and Delivery Worker to the Plan 03 Railway project. Migrations run before each deploy; check the seed data. Check that Railway has enough paid time left for the 14 days. Confirm `ALLOW_PRIVATE_TARGETS` is not set.
 3. Run all 4 reviewer scenarios against the **live URL** in a private/incognito window on laptop and phone.
 4. Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
 5. Prune `CLAUDE.md`, export sanitized AI sessions into `/ai/sessions`, run Paxel upload script, and save `/ai/paxel-report.pdf`.

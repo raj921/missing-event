@@ -12,7 +12,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
 - Connecting the resend buttons and Outage Report to real data (Plan 06), or any new screen work
 
 ## Decisions
-- **Decision:** Run the delivery worker as a dedicated persistent Node process (`scripts/worker.ts` / `worker/index.ts`) rather than inside Vercel serverless functions or daily crons. — **Why:** Eliminates serverless execution timeouts and gives sub-second delivery latency plus reliable short-outage recovery.
+- **Decision:** Run the delivery worker as a dedicated persistent Node process (`scripts/worker.ts` / `worker/index.ts`) rather than inside web request handlers or daily crons. — **Why:** Eliminates serverless execution timeouts and gives sub-second delivery latency plus reliable short-outage recovery.
 - **Decision:** Two retry schedules, chosen per app by `apps.retry_profile`, both with ±20% jitter. — **Why:** Riya's server was down for 20 minutes, so real apps must keep retrying well past that. Reviewers still need to see an event go `dead` without waiting an hour.
   - `standard` (default for every app Riya adds): `5s, 15s, 30s, 1m, 2m, 5m`, then `10m` five times. 12 attempts over about 59 minutes. After a 20-minute outage, everything recovers within about 12 minutes of the app coming back.
   - `demo` (the default for the two built-in apps; the Add app form also offers it, labeled "Demo"): `2s, 5s, 15s, 30s`. 5 attempts over about a minute.
@@ -59,7 +59,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
 3. Implement `lib/net/safe-fetch.ts`, then the bounded-response HTTP sender + result writer (`worker/deliver.ts`).
 4. Wire main worker loop with graceful `SIGINT`/`SIGTERM` shutdown (`worker/index.ts`).
 5. Write and run `scripts/check-isolation.ts` (`npm run check:isolation`).
-6. Deploy the worker to Fly.io in place of the heartbeat, and check that one live event is delivered.
+6. Deploy the worker to Railway in place of the heartbeat, and check that one live event is delivered.
 
 ## Verification Plan
 - **Automated checks (`npm run check:isolation`):**
