@@ -18,7 +18,8 @@
     "contract:emit": "prisma contract emit",
     "worker": "node worker/index.ts",
     "db:seed": "node src/prisma/seed.ts",
-    "check:ingest": "node scripts/check-ingest.ts"
+    "check:ingest": "node scripts/check-ingest.ts",
+    "check:isolation": "node scripts/check-isolation.ts"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
