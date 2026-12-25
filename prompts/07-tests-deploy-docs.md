@@ -37,7 +37,7 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 
 ## Implementation Steps
 1. Write and run the automated test suite (`npm test`).
-2. Apply any new migration to Supabase, then deploy the final Web App to Vercel and the Delivery Worker to Render. Check the seed data. Check that all three have enough free usage left for the 14 days, and that the worker is awake. Confirm `ALLOW_PRIVATE_TARGETS` is not set.
+2. Apply any new migration to Supabase, then deploy the final Web App to Vercel and the Delivery Worker to Render. Check the seed data. Check that all three have enough free usage left for the 14 days, and that the worker is awake.
 3. Run all 4 reviewer scenarios against the **live URL** in a private/incognito window on laptop and phone.
 4. Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
 5. Prune `CLAUDE.md`, export sanitized AI sessions into `/ai/sessions`, run Paxel upload script, and save `/ai/paxel-report.pdf`.

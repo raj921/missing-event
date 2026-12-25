@@ -1,5 +1,5 @@
 # 05 — Isolated Delivery Worker & Retry Engine
-**Status:** Review
+**Status:** Approved, built and checked locally. Not deployed (step 6)
 **Branch:** plan-05-delivery-worker
 
 ## Request
@@ -57,12 +57,12 @@ Short outages heal automatically with zero human intervention; a failing or hang
 - **Trade-offs:** Postgres `SKIP LOCKED` per-app polling instead of Kafka/RabbitMQ -> zero extra broker to manage on free tiers while still supporting multiple horizontal workers and strict per-app isolation.
 
 ## Implementation Steps
-1. Write pure backoff (both schedules) + error classification helpers (`worker/backoff.ts`).
-2. Implement lease reclamation and per-app `FOR UPDATE SKIP LOCKED` claim query (`worker/claim.ts`).
-3. Implement `lib/net/safe-fetch.ts`, then the bounded-response HTTP sender + result writer (`worker/deliver.ts`).
-4. Wire main worker loop with graceful `SIGINT`/`SIGTERM` shutdown (`worker/index.ts`).
-5. Write and run `scripts/check-isolation.ts` (`npm run check:isolation`).
-6. Deploy the worker to Render in place of the heartbeat, and check that one live event is delivered. Measure an hour of idle traffic, and check that a month of it fits in the 5 GB limits.
+1. *(Done)* Write pure backoff (both schedules) + error classification helpers (`worker/backoff.ts`).
+2. *(Done)* Implement lease reclamation and per-app `FOR UPDATE SKIP LOCKED` claim query (`worker/claim.ts`).
+3. *(Done)* Implement `lib/net/safe-fetch.ts`, then the bounded-response HTTP sender + result writer (`worker/deliver.ts`).
+4. *(Done)* Wire main worker loop with graceful `SIGINT`/`SIGTERM` shutdown (`worker/index.ts`).
+5. *(Done)* Write and run `scripts/check-isolation.ts` (`npm run check:isolation`).
+6. After Plan 06 adds the built-in demo apps, because until then their addresses answer `404` and every live delivery to them would end `dead`: deploy the worker to Render in place of the heartbeat, and check that one live event is delivered. Measure an hour of idle traffic, and check that a month of it fits in the 5 GB limits.
 
 ## Verification Plan
 - **Automated checks (`npm run check:isolation`):**
@@ -77,9 +77,22 @@ Short outages heal automatically with zero human intervention; a failing or hang
 - **Manual checks:** Kill worker with `Ctrl+C` mid-batch, restart it, and verify zero events are stuck forever.
 
 ## Close-Out Report
-*(Pending build)*
-- **Done:** 
-- **Verified:** 
-- **Design:** 
-- **Manual checks for user:** 
-- **CLAUDE.md updates proposed:** 
+*(Steps 1 to 5 only. Finish this after step 6.)*
+- **Done:** The worker takes due deliveries, sends each app its own copy, retries on the app's schedule and marks a delivery `dead` when its tries run out. It picks up deliveries left behind by a crashed worker, and finishes what it is sending before it stops.
+- **Changed:**
+  - Each step that changes a delivery is one SQL statement, so no transaction stays open while we wait for an app.
+  - A finished delivery wakes the worker at once. A busy app does not wait for the next one-second check.
+  - Apps with a `mock_mode` (our built-in ones) skip the private address check. That replaces the `ALLOW_PRIVATE_TARGETS` setting planned in Plan 06, so nobody can leave it on by mistake.
+  - If an app answers `2xx` and then its response stalls, the delivery counts as delivered.
+  - A redirect is saved as `network_error` with its status code, because there is no error type for it.
+- **Verified:**
+  - `npm run check:isolation` passed 9 of 9, twice in a row. The healthy app got its 20 events in under a second while the other two failed and timed out.
+  - Killing the worker with 5 deliveries in progress lost none of them.
+  - Two workers shared 100 deliveries and one was stopped partway. Each delivery was sent exactly once.
+  - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run check:ingest`.
+  - Idle for 30 seconds, the worker sent 547 and received 149 bytes a second. That is about 1.4 GB and 0.4 GB a month before encryption, under the 5 GB limits.
+- **Not checked yet:** Anything on Render or Supabase, and a full 20-minute outage in real time. A test adds up the waits instead.
+- **Design:** Every result is saved only by the worker that holds the lease, so a stalled worker cannot overwrite a newer result.
+- **Known limit:** If a worker dies after an app accepts an event but before we save that, the app gets the event again. The event ID header lets it spot the copy.
+- **Manual checks for user:** None until the built-in demo apps exist.
+- **CLAUDE.md updates proposed:** `check:isolation` runs only on a local database with no unfinished deliveries. Stop your own worker first.

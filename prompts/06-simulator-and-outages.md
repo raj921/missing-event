@@ -53,7 +53,7 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
      - Allow only `https`, with no username or password in the URL.
      - Resolve the hostname and refuse loopback, private, link-local, carrier-NAT, multicast and reserved ranges, for IPv4, IPv6 and IPv4-mapped IPv6. If any resolved address is refused, refuse the URL.
      - Check when the app is saved (clear form error) and again on every delivery, connecting to the exact address that was checked so DNS can't change in between.
-     - Built-in apps skip the check because their URL is built from `APP_URL` on the server, never from user input. `ALLOW_PRIVATE_TARGETS=true` turns the check off for local proof scripts only; the worker refuses to start with it in production.
+     - Built-in apps skip the check because their URL is built from `APP_URL` on the server, never from user input. Local proof scripts mark their stub apps as built-in, so there is no setting that turns the check off.
      - The API never lets a caller set `mock_mode` on an app they added.
   6. **Live UI Wiring:** Replace the sample data with real API/Postgres queries; poll every 2s while any delivery is `pending` or `delivering`, and pause/slow when everything is settled.
 - **Invariants:** Preserves all 8 invariants from `CLAUDE.md`; screens from Plan 02 keep their layout.
