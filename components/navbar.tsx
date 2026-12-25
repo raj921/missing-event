@@ -4,16 +4,13 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { House, List, Server } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn, focusRing } from "@/lib/utils"
 
 const links = [
   { href: "/", label: "Home", icon: House },
   { href: "/events", label: "Events", icon: List },
   { href: "/apps", label: "Apps", icon: Server },
 ]
-
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 
 export function Navbar() {
   const pathname = usePathname()

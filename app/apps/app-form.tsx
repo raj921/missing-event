@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from "react"
+import { CircleAlert, Plus } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { checkAddress } from "@/lib/check-address"
+import { cn, focusRing } from "@/lib/utils"
+
+export type AppSettings = {
+  name: string
+  address: string
+  seconds: number
+  atOnce: number
+  retry: "standard" | "demo"
+}
+
+const retryOptions = [
+  {
+    value: "standard",
+    label: "Retry for about 1 hour",
+    detail: "12 tries, further apart each time",
+  },
+  {
+    value: "demo",
+    label: "Demo: retry for about 1 minute",
+    detail: "5 tries, so you can watch it happen",
+  },
+] as const
+
+const inputStyle = cn(
+  "h-12 w-full rounded-md border border-input bg-transparent px-4 aria-invalid:border-failed",
+  focusRing
+)
+
+export function AppForm({
+  app,
+  onSave,
+  onCancel,
+}: {
+  app?: AppSettings
+  onSave: (settings: AppSettings) => void
+  onCancel: () => void
+}) {
+  const [addressError, setAddressError] = useState<string>()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const addressRef = useRef<HTMLInputElement>(null)
+
+  // The form replaces the list, so start reading from its top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    headingRef.current?.focus({ preventScroll: true })
+  }, [])
+
+  function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const address = String(data.get("address")).trim()
+    const error = checkAddress(address)
+    setAddressError(error)
+    if (error) {
+      addressRef.current?.focus()
+      return
+    }
+    onSave({
+      name: String(data.get("name")).trim(),
+      address,
+      seconds: Number(data.get("seconds")),
+      atOnce: Number(data.get("atOnce")),
+      retry: data.get("retry") === "demo" ? "demo" : "standard",
+    })
+  }
+
+  return (
+    <form onSubmit={save} className="mx-auto flex max-w-140 flex-col gap-8">
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-headline-phone font-light outline-none md:text-headline"
+      >
+        {app ? "Edit app" : "Add an app"}
+      </h1>
+
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Name</span>
+        <input
+          name="name"
+          required
+          pattern=".*\S.*"
+          title="Give the app a name"
+          maxLength={60}
+          autoComplete="off"
+          defaultValue={app?.name}
+          className={inputStyle}
+        />
+      </label>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="address" className="text-sm font-medium">
+          Address
+        </label>
+        <input
+          ref={addressRef}
+          id="address"
+          name="address"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="https://"
+          defaultValue={app?.address}
+          aria-invalid={addressError ? true : undefined}
+          aria-describedby={addressError ? "address-error" : undefined}
+          onChange={() => setAddressError(undefined)}
+          className={cn(
+            inputStyle,
+            "font-mono placeholder:text-muted-foreground md:text-sm"
+          )}
+        />
+        {addressError && (
+          <p id="address-error" className="flex gap-2 text-sm text-failed-text">
+            <CircleAlert
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0"
+              strokeWidth={1.5}
+            />
+            {addressError}
+          </p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-medium">Seconds to wait</span>
+          <input
+            name="seconds"
+            type="number"
+            required
+            min={1}
+            max={30}
+            defaultValue={app?.seconds ?? 5}
+            className={inputStyle}
+          />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-medium">Events at once</span>
+          <input
+            name="atOnce"
+            type="number"
+            required
+            min={1}
+            max={20}
+            defaultValue={app?.atOnce ?? 5}
+            className={inputStyle}
+          />
+        </label>
+      </div>
+
+      <fieldset>
+        <legend className="pb-3 text-sm font-medium">If it fails</legend>
+        {retryOptions.map(({ value, label, detail }) => (
+          <label key={value} className="flex gap-3 border-t py-4 text-sm">
+            <input
+              type="radio"
+              name="retry"
+              value={value}
+              defaultChecked={value === (app?.retry ?? "standard")}
+              className={cn(
+                "grid size-5 shrink-0 appearance-none place-items-center rounded-full border border-input before:size-2.5 before:rounded-full checked:border-primary checked:before:bg-primary",
+                focusRing
+              )}
+            />
+            <span>
+              <span className="block font-medium">{label}</span>
+              <span className="block text-muted-foreground">{detail}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="flex flex-col gap-2 md:flex-row">
+        <Button
+          type="submit"
+          className="h-12 gap-2 bg-clip-border px-7 text-base"
+        >
+          {!app && <Plus aria-hidden strokeWidth={1.5} />}
+          {app ? "Save" : "Add app"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onCancel}
+          className="h-12 px-7 text-base max-md:border-input"
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown, ListFilter, RotateCw, Search } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { cn, focusRing } from "@/lib/utils"
 
 const statuses = ["Gave up", "Retrying", "Delivered"] as const
 type Status = (typeof statuses)[number]
@@ -107,9 +107,6 @@ const statusColor: Record<Status, string> = {
   Retrying: "text-foreground",
   Delivered: "text-delivered-text",
 }
-
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 
 export default function Events() {
   const [tab, setTab] = useState<(typeof tabs)[number]>("All")
