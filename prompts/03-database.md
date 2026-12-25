@@ -18,15 +18,17 @@ Postgres acts as the durable single source of truth enforcing inbound deduplicat
 
 - **Decision:** `apps.retry_profile` picks the retry schedule; the schedules themselves live only in `worker/backoff.ts` (Plan 05). — **Why:** Real apps need about an hour of retries, the built-in demo apps need about a minute, and one source of truth stops the two drifting apart.
 - **Decision:** Every attempt records its `trigger` (`auto | replay`). — **Why:** Without it, an event that healed itself and one Riya resent look identical, so "auto-recovered" would be a guess.
-- **Decision:** Run everything in one Railway project: the existing Postgres, a `web` service and a `worker` service. — **Why:** The database is already there. From a laptop each query takes about 280 ms, which made the 100-event test take 7.1 s of its 10 s limit. Next to the database it should take well under a second.
-- **Decision:** Put `web` and `worker` in US East (`us-east4-eqdc4a`), and reach Postgres over Railway's private network. — **Why:** The database volume is in US East (Virginia). Private traffic also has no egress charge.
-- **Decision:** Upgrade to Railway's Hobby plan before the deploy: $5 a month, with $5 of usage included. — **Why:** Checked 2026-12-26.
-  - **Trial (what we have now):** 19 days and $3.42 left, shared with two other projects. When either runs out, everything stops. That can't cover the 14-day review.
-  - **Free:** `web` sleeps after 5 to 10 idle minutes, and the first request to a sleeping service can return a 502, so a webhook could be refused. It allows one project, and we have three.
-  - **Hobby:** services stay on, and a crashed worker can always restart. Needs a credit card.
-  - **Expected cost:** about $5 to $6 a month. Measured memory is about 0.13 GB for Postgres, 0.17 GB for `web` and 0.18 GB for a worker-sized process, at $10 per GB a month, plus a little CPU. The other two projects share the same $5.
-- **Decision:** Set a usage email alert at $8, and no hard limit. — **Why:** A hard limit takes every service offline when it is reached, in the middle of the review.
-- **Decision:** Use the Railway database only for the live site, and a local Postgres for development. — **Why:** Local tests and seeds would otherwise change what reviewers see.
+- **Decision:** Host the web app on Vercel, Postgres on Supabase and the worker on Render, all on free plans. — **Why:** Checked 2026-12-26. Railway's trial has $3.42 and 19 days left, and we expect to use $3.20 to $3.80 in that time. That leaves no margin for up to 5 days of building plus the 14-day review.
+- **Decision:** Put all three in Singapore (Vercel `sin1`). — **Why:** Every event makes several database trips, so they belong together. Vercel and Supabase also offer Mumbai, but Render's closest region to India is Singapore.
+- **Decision:** Run the worker as a free Render web service with a small health page. — **Why:** Render has no free background workers. It is still its own process, as `CLAUDE.md` requires.
+  - It sleeps after 15 minutes without incoming traffic, so a Supabase Cron job calls the health page every 10 minutes.
+  - One service running all month uses at most 744 of the 750 free hours, so no other free Render service can stay on beside it.
+  - Render may restart it at any time, or suspend it for unusually heavy outside traffic. Events are still saved, and deliveries wait in Postgres until it is back.
+- **Decision:** The web app connects through Supabase's transaction pooler (port 6543), with at most 5 connections per instance. The worker, migrations and scripts use the session pooler (port 5432). — **Why:** Vercel can start many instances during a burst. The session pooler allows 15 connections by default, while the transaction pooler accepts 200 clients. Render needs a pooler too, because Supabase's direct address is IPv6 only.
+  - **Tested in step 11:** Prisma sets a session option and reads through cursors, which could have failed on a transaction pooler. `check:ingest` passed three times through it, from one app instance on a laptop. Many Vercel instances at once are still untested, so step 12 repeats the check live. The fallback is the session pooler everywhere, with a bigger pool and fewer connections per instance.
+- **Decision:** Turn off Supabase's Data API. — **Why:** It can expose tables in `public` over the internet, and `sources` holds the signing secrets. We only use Postgres directly.
+- **Decision:** Accept webhooks up to 4.5 MB. — **Why:** That is Vercel's limit on the free plan, and larger requests get a `413` before our code runs. Typical Stripe and Shopify events are far smaller, but GitHub can send up to 25 MB. List it as a known limitation in the README.
+- **Decision:** Use the Supabase database only for the live site, and a local Postgres for development. — **Why:** Local tests and seeds would otherwise change what reviewers see.
 
 ## Context
 - **Skills / Docs:** `CLAUDE.md`, Prisma docs/skills, and the fields the finished screens show (`lib/sample-events.ts`, `app/apps/app-form.tsx`).
@@ -57,27 +59,33 @@ Postgres acts as the durable single source of truth enforcing inbound deduplicat
 2. *(Done)* Create and apply the initial migration (`init`).
 3. *(Done)* Create singleton client `src/prisma/db.ts`, exported from `lib/db.ts`.
 4. *(Done)* Write idempotent `src/prisma/seed.ts` seeding the 3 sources and 2 default built-in target apps.
-5. **Me, by hand:** upgrade Railway to Hobby and add the card, then set the $8 usage email alert.
+5. **Me, by hand:** create a Render account, connect it with `/mcp`, and give Vercel and Render access to the private GitHub repo.
 6. *(Done)* Point the local `.env` at a local Postgres, then migrate and seed it. Check that `npm run check:ingest` passes there.
 7. *(Done)* Write `worker/index.ts` and `npm run worker`. For now it only logs a heartbeat after a successful `SELECT 1`, and exits cleanly on `SIGTERM`.
 8. *(Done)* Set Node 24 in `package.json` (`engines`), and rerun the checks on it. Prisma 8 supports Node 22, 24 and 26, but not 25.
 9. *(Done)* Make the seed use the same mock address as Plan 06 (`/api/mock-apps/[appId]`). Refuse to seed when the database or `APP_URL` isn't local with the default `whsec_dev_…` secrets, because anyone who reads the repo could forge events with them.
-10. Create `web` and `worker` from the GitHub repo's `main` branch, both in US East:
-    - **Both:** `DATABASE_URL` references the Postgres service's private address. Serverless (sleep) is off and the restart policy is `Always`.
-    - **`web`:** starts with `npm start`. Pre-deploy command `npx prisma db migrate --no-advance-ref`, so a failed migration stops the deploy. Health check on `/`, which needs no database, so a database outage doesn't also restart the app. Give it a public `*.up.railway.app` address.
-    - **`worker`:** starts with `npm run worker`, with no public address.
-11. Set `APP_URL` and three new random webhook secrets on `web`, then run the seed once on Railway. Never run it on every deploy, because it resets the demo apps to healthy.
+10. *(Done)* Get the code ready for the three hosts, and rerun every check locally:
+    - **`src/prisma/db.ts`:** at most 5 connections, a verified TLS connection to Supabase (its CA certificate goes in `DATABASE_CA_CERT`), and Vercel's `attachDatabasePool`, because idle timers stop while an instance is suspended.
+    - **`worker/index.ts`:** a health page on `PORT` that answers `200` while the loop is running, and `503` if it has been stuck for 2 minutes. It needs no database, so a database outage doesn't also restart the worker.
+    - **`vercel.json`:** region `sin1`.
+11. *(Done)* Create the Supabase project in Singapore with the Data API off and TLS required. Save its address, CA certificate and new webhook secrets in `.env` with a `LIVE_` prefix, then migrate and seed it. Run the local app against it through the transaction pooler, and check that `check:ingest` passes.
+12. Create the Vercel project from `main`, with the database address, `APP_URL` and the three `LIVE_` webhook secrets. Seed Supabase again with the real `APP_URL`, because step 11 used a placeholder address for the demo apps. Never seed on every deploy, because it resets the demo apps to healthy.
+13. Create the Render web service in Singapore from `main`. Build with `npm ci`, start with `npm run worker`, and use the health page as its health check. Then add the 10-minute Supabase Cron job that keeps it awake.
+14. When every live check passes, delete the Railway Postgres so it stops using credit.
 
-Ask me before steps 10 and 11.
+Run migrations by hand before pushing code that needs them. A Vercel build must not run them, because preview builds would change the live database.
+
+Ask me before each of steps 11 to 14.
 
 ## Verification Plan
 - **Automated checks:** Run migration on fresh DB; run `npm run db:seed` twice to prove idempotency; run a quick script proving duplicate `(source_id, external_id)` is rejected by Postgres.
 - **Live check:**
-  - The Railway address loads on a laptop and a phone.
-  - The worker still logs heartbeats after 30 minutes with no traffic, and restarts by itself after a forced exit.
-  - After 15 idle minutes, the first webhook is accepted with no 502.
+  - The Vercel address loads on a laptop and a phone.
+  - The worker still logs heartbeats after 30 minutes with no other traffic, and comes back by itself after a restart.
+  - After 15 idle minutes, the first webhook is accepted.
   - An event signed with an old `whsec_dev_…` secret gets `401`.
-  - After a day, Railway's usage page agrees with the expected cost.
+  - Supabase's public API returns no data for `sources`.
+  - After a day, usage on all three dashboards is on course to stay inside the free limits.
 - **Manual checks:** Inspect tables and indexes in Postgres/Prisma Studio.
 
 ## Close-Out Report

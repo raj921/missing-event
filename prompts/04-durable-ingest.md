@@ -53,7 +53,7 @@ Every accepted webhook is durably committed to Postgres alongside one `pending` 
 2. Implement metadata extraction helpers (`lib/ingest/extract-event.ts`).
 3. Build `app/api/ingest/[sourceSlug]/route.ts` with atomic event + fan-out delivery transaction.
 4. Add `scripts/check-ingest.ts` (`npm run check:ingest`) and run it against the local server.
-5. Deploy, then run the same check against the live URL. Set `APP_URL` to the live address and `DATABASE_URL` to Railway's public database address for that one command. The script removes its own test events. Also send one 20 MB event, because Railway's docs give no limit on request size.
+5. Deploy, then run the same check against the live URL. For that one command, set `APP_URL` to the Vercel address and `DATABASE_URL` to Supabase's session pooler. The script removes its own test events. Also send one 4 MB event, which must be saved, and one 5 MB event, which Vercel should refuse with `413`.
 
 ## Verification Plan
 - **Automated checks (`npm run check:ingest`):**

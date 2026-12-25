@@ -18,6 +18,8 @@ Short outages heal automatically with zero human intervention; a failing or hang
   - `demo` (the default for the two built-in apps; the Add app form also offers it, labeled "Demo"): `2s, 5s, 15s, 30s`. 5 attempts over about a minute.
 - **Decision:** Count an attempt when it is claimed, not when it finishes. — **Why:** A delivery that crashes the worker still uses up its attempts and ends `dead`, instead of retrying forever.
 - **Decision:** Only the current lease holder can save a result, checked with `lease_token`. — **Why:** A worker that stalls past its lease must not overwrite the result of the worker that took over.
+- **Decision:** Check for work once a second with one small query, and run the full steps below only when something is due. — **Why:** Supabase and Render each include 5 GB of traffic a month. By estimate, the full steps twice a second would use 3 to 5 GB in 14 days, against under 1 GB for the small query.
+- **Decision:** On Render the worker also serves the health page from Plan 03. — **Why:** Free Render services must accept web traffic, and that page is what keeps it awake.
 
 ## Context
 - **Skills / Docs:** `CLAUDE.md`, `prompts/03-database.md`.
@@ -26,7 +28,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
 ## Design
 - **Principle:** Never hold a database transaction across a network call, and isolate every target app behind its own concurrency bulkhead and timeout.
 - **Data:** Reads/updates `deliveries`; appends immutable rows to `attempts`.
-- **Flow (Per Tick, e.g., every 500ms):**
+- **Flow (Per Tick, once a second, only when a delivery is due or a lease has expired):**
   1. **Reclaim Crashed Leases (Short TX):** For any delivery where `status = 'delivering' AND locked_until < now()` (selected with `FOR UPDATE SKIP LOCKED`), insert an `attempts` row with `error_type = 'worker_crash'` and clear the lease. The attempt was already counted at claim, so set `pending` with the next backoff, or `dead` if the schedule is used up.
   2. **Per-App Bulkhead Claim (Short TX per active app):**
      - Check how many deliveries are currently in-flight for `app_id` (`inFlightByApp.get(app.id)`).
@@ -59,7 +61,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
 3. Implement `lib/net/safe-fetch.ts`, then the bounded-response HTTP sender + result writer (`worker/deliver.ts`).
 4. Wire main worker loop with graceful `SIGINT`/`SIGTERM` shutdown (`worker/index.ts`).
 5. Write and run `scripts/check-isolation.ts` (`npm run check:isolation`).
-6. Deploy the worker to Railway in place of the heartbeat, and check that one live event is delivered.
+6. Deploy the worker to Render in place of the heartbeat, and check that one live event is delivered. Measure an hour of idle traffic, and check that a month of it fits in the 5 GB limits.
 
 ## Verification Plan
 - **Automated checks (`npm run check:isolation`):**

@@ -4,10 +4,9 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { connect, createServer, type AddressInfo, type Socket } from "node:net";
-import pg from "pg";
 
 import { signPayload } from "../lib/ingest/verify-signature.ts";
-import { createDb } from "../src/prisma/db.ts";
+import { createDb, createPool } from "../src/prisma/db.ts";
 
 type SourceSlug = Parameters<typeof signPayload>[0];
 
@@ -15,7 +14,7 @@ const databaseUrl = process.env.DATABASE_URL;
 assert(databaseUrl, "Set DATABASE_URL in .env first.");
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const run = `check_${randomUUID().slice(0, 8)}`;
-const pool = new pg.Pool({ connectionString: databaseUrl });
+const pool = createPool(databaseUrl);
 const savedIds: string[] = [];
 let failures = 0;
 
@@ -179,8 +178,7 @@ try {
     await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
     target.hostname = "127.0.0.1";
     target.port = String((proxy.address() as AddressInfo).port);
-    process.env.DATABASE_URL = target.href;
-    const db = createDb();
+    const db = createDb(target.href, real.host);
     const query = () => db.orm.public.Source.where({ slug: "stripe" }).first();
     try {
       assert(await query());

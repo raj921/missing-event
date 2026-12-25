@@ -3,7 +3,7 @@
 **Branch:** plan-07-tests-deploy-docs
 
 ## Request
-Write focused automated tests on the highest-risk failure paths, deploy the web app + persistent worker + Postgres on Railway, verify every reviewer test scenario live in an incognito browser (laptop + phone), write `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md`, prune `CLAUDE.md`, and generate the Paxel report.
+Write focused automated tests on the highest-risk failure paths, deploy the web app on Vercel, the persistent worker on Render and Postgres on Supabase, verify every reviewer test scenario live in an incognito browser (laptop + phone), write `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md`, prune `CLAUDE.md`, and generate the Paxel report.
 
 ## Goal
 A live, verified URL that survives every reviewer stress test, paired with crisp one-page engineering docs written in my own words and a complete `/ai` folder.
@@ -12,7 +12,7 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 - New features or visual overhauls (only bug fixes and polish discovered during live testing)
 
 ## Decisions
-- **Decision:** Ship the final version to the Railway project running since Plan 03: `web`, an always-on `worker`, and Postgres. — **Why:** The worker never sleeps, so retries stay reliable for the 14-day evaluation window. Plan 03 has the limits we checked.
+- **Decision:** Ship the final version to the Vercel, Supabase and Render projects running since Plan 03. — **Why:** They cost nothing and don't run out of trial credit during the 14-day review. Plan 03 has the limits we checked.
 
 ## Context
 - **Skills / Docs:** `CLAUDE.md`, all prior `prompts/01`–`06` Close-Out Reports.
@@ -31,13 +31,13 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 - **Required Deliverables & Docs:**
   - `PRODUCT.md` (~1 page, own words): Riya's real problem & top priority; how existing tools (Svix, Hookdeck, Convoy, raw queues) handle this and what they miss for a 3-person team; why automatic Outage Reports was chosen + rejected alternatives (e.g. Stripe reconciliation, analytics dashboards); design direction + concrete changes made from AI's first draft; what to build next + how to measure success.
   - `ARCHITECTURE.md` (~1 page, own words): End-to-end event path diagram; 5-table data model; mid-delivery crash behavior (`locked_until` lease expiry, `lease_token` check); duplicate delivery (at-least-once + `X-Webhook-Event-Id` idempotency guidance for Riya's app); per-app bulkhead isolation; what breaks first at 100x traffic (Postgres write/polling contention & connections) and concrete scaling path (connection pooler -> partitioned `attempts` -> dedicated queue/broker per tier).
-  - `README.md`: Local setup steps, required env vars, known limitations, rough hours spent.
+  - `README.md`: Local setup steps, required env vars, known limitations (including the 4.5 MB webhook limit and the free worker host), rough hours spent.
   - `/ai/`: Raw sanitized sessions in `/ai/sessions`, Paxel PDF in `/ai/paxel-report.pdf`, and curated notes in `/ai/PROMPTS.md` (5 required moments + tools/models + 1 Paxel disagreement).
   - Prune `CLAUDE.md` to under 170 lines containing only what is still true.
 
 ## Implementation Steps
 1. Write and run the automated test suite (`npm test`).
-2. Deploy the final Web App and Delivery Worker to the Plan 03 Railway project. Migrations run before each deploy; check the seed data. Check that Railway has enough paid time left for the 14 days. Confirm `ALLOW_PRIVATE_TARGETS` is not set.
+2. Apply any new migration to Supabase, then deploy the final Web App to Vercel and the Delivery Worker to Render. Check the seed data. Check that all three have enough free usage left for the 14 days, and that the worker is awake. Confirm `ALLOW_PRIVATE_TARGETS` is not set.
 3. Run all 4 reviewer scenarios against the **live URL** in a private/incognito window on laptop and phone.
 4. Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
 5. Prune `CLAUDE.md`, export sanitized AI sessions into `/ai/sessions`, run Paxel upload script, and save `/ai/paxel-report.pdf`.
