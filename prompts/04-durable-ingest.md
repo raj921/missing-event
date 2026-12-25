@@ -1,5 +1,5 @@
 # 04 — Durable Webhook Ingestion & Signature Verification
-**Status:** Review
+**Status:** Done, with changes (see Close-Out Report)
 **Branch:** plan-04-durable-ingest
 
 ## Request
@@ -49,11 +49,11 @@ Every accepted webhook is durably committed to Postgres alongside one `pending` 
 - **Trade-offs:** Direct Postgres commit instead of an in-memory queue -> survives server restarts/crashes immediately after HTTP 202.
 
 ## Implementation Steps
-1. Implement pure signature verification helpers (`lib/ingest/verify-signature.ts`) plus signing helper for tests/simulator.
-2. Implement metadata extraction helpers (`lib/ingest/extract-event.ts`).
-3. Build `app/api/ingest/[sourceSlug]/route.ts` with atomic event + fan-out delivery transaction.
-4. Add `scripts/check-ingest.ts` (`npm run check:ingest`) and run it against the local server.
-5. Deploy, then run the same check against the live URL. For that one command, set `APP_URL` to the Vercel address and `DATABASE_URL` to Supabase's session pooler. The script removes its own test events. Also send one 4 MB event, which must be saved, and one 5 MB event, which Vercel should refuse with `413`.
+1. *(Done)* Implement pure signature verification helpers (`lib/ingest/verify-signature.ts`) plus signing helper for tests/simulator.
+2. *(Done)* Implement metadata extraction helpers (`lib/ingest/extract-event.ts`).
+3. *(Done)* Build `app/api/ingest/[sourceSlug]/route.ts` with atomic event + fan-out delivery transaction.
+4. *(Done)* Add `scripts/check-ingest.ts` (`npm run check:ingest`) and run it against the local server.
+5. *(Done)* Deploy, then run the same check against the live URL. For that one command, set `APP_URL` to the Vercel address and `DATABASE_URL` to Supabase's session pooler. The script removes its own test events. Also send one 4 MB event, which must be saved, and one 5 MB event, which Vercel should refuse with `413`.
 
 ## Verification Plan
 - **Automated checks (`npm run check:ingest`):**
@@ -64,9 +64,19 @@ Every accepted webhook is durably committed to Postgres alongside one `pending` 
 - **Manual checks:** Verify response latency stays fast under the 100-event burst.
 
 ## Close-Out Report
-*(Pending build)*
-- **Done:** 
-- **Verified:** 
-- **Design:** 
-- **Manual checks for user:** 
-- **CLAUDE.md updates proposed:** 
+- **Done:** `POST /api/ingest/[sourceSlug]` checks the Stripe, Shopify or GitHub signature, then saves the event and one delivery per active app before it answers. `npm run check:ingest` proves it, and removes only its own test events.
+- **Changed:**
+  - The event and its deliveries are saved by one SQL statement, so they are saved together or not at all.
+  - A Shopify event without its webhook ID gets a new ID. The order's ID is not used, because every event about that order shares it.
+  - NUL characters are removed from the ID, type and customer, because Postgres text cannot hold them.
+  - If the database stops responding, the sender gets an error after about 5 seconds and can retry.
+- **Verified:**
+  - The 8 checks in `check:ingest` passed on every live run: a tampered event, an unknown type, 20 copies at once, two Shopify events about one order, blank GitHub IDs, NUL characters, 100 events at once, and a frozen database.
+  - The live site saved 100 events sent at once in 0.4 to 2.1 seconds. The target was 10.
+  - The live site saved a 4 MB event in full and refused a 5 MB one with `413`.
+- **Known limits:**
+  - Vercel refuses webhooks over 4.5 MB before our code runs, so those are not saved.
+  - We do not check how old a Stripe signature is. A resent copy of a saved event is still ignored as a duplicate.
+- **Design:** Save first, then answer. A `202` always means the event is in Postgres.
+- **Manual checks for user:** None until Plan 06, when saved events appear on the Events page.
+- **CLAUDE.md updates proposed:** Rerun `check:ingest` against the live site after any change to the ingest route, the database client or the hosting.

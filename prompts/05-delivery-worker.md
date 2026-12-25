@@ -52,7 +52,8 @@ Short outages heal automatically with zero human intervention; a failing or hang
   - Worker process crashes mid-POST -> `locked_until` expires -> next worker tick records `worker_crash` and retries (at-least-once delivery).
   - Worker stalls past its lease, then finishes -> its `lease_token` no longer matches, so its result is dropped.
   - One delivery crashes the worker every time -> each claim counts, so it ends `dead` and shows up for Riya.
-  - Multiple worker replicas running -> `FOR UPDATE SKIP LOCKED` prevents two workers from claiming the same delivery.
+  - Two workers running at once -> `FOR UPDATE SKIP LOCKED` prevents them from claiming the same delivery. This happens on every Render restart or deploy: on 26 December 2026 the old and new workers overlapped for about 10 seconds.
+  - During that overlap, each worker counts only its own in-flight requests, so an app can briefly get up to twice its `max_concurrency`. Accepted: it lasts seconds and no delivery is sent twice because of it.
 - **Trade-offs:** Postgres `SKIP LOCKED` per-app polling instead of Kafka/RabbitMQ -> zero extra broker to manage on free tiers while still supporting multiple horizontal workers and strict per-app isolation.
 
 ## Implementation Steps
@@ -72,6 +73,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
   5. Expire the lease on a delivery that is on its last attempt -> assert it becomes `dead`.
   6. Sum the `standard` waits at -20% jitter -> assert they still cover more than 20 minutes.
   7. Point an app at `http://169.254.169.254` -> assert `blocked_address` and no request sent.
+  8. Run two workers on the same 100 deliveries, and stop one with `SIGTERM` partway -> assert the healthy app gets each delivery exactly once, and nothing is left in `delivering`.
 - **Manual checks:** Kill worker with `Ctrl+C` mid-batch, restart it, and verify zero events are stuck forever.
 
 ## Close-Out Report
