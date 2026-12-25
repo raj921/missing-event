@@ -21,6 +21,19 @@ const needsYou = [
   },
 ]
 
+const apps = [
+  {
+    name: "Orders App",
+    status: "Working since 02:30",
+    lastAnswer: "Last answer in 212 ms",
+  },
+  {
+    name: "Analytics & Notifications App",
+    status: "Working, not affected",
+    lastAnswer: "Last answer in 88 ms",
+  },
+]
+
 export default function Home() {
   return (
     <div className="flex flex-col gap-8 md:gap-12">
@@ -81,6 +94,29 @@ export default function Home() {
       </section>
 
       <OutageTimeline />
+
+      <section aria-labelledby="your-apps" className="mt-4 flex flex-col gap-6">
+        <h2
+          id="your-apps"
+          className="text-xl/7 font-light md:text-2xl md:tracking-[-0.01em]"
+        >
+          Your apps now
+        </h2>
+        <ul>
+          {apps.map((app) => (
+            <li
+              key={app.name}
+              className="grid gap-y-1 border-t py-4 tracking-[0.015em] lg:grid-cols-[21rem_20rem_1fr] lg:py-5"
+            >
+              <p className="font-medium">{app.name}</p>
+              <p className="text-delivered-text">{app.status}</p>
+              <p className="text-sm text-muted-foreground tabular-nums lg:text-base">
+                {app.lastAnswer}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 }

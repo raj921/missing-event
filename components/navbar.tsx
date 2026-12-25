@@ -4,7 +4,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { House, List, Server } from "lucide-react"
 
-import { RandomLetterSwap } from "@/components/ui/random-letter-swap"
 import { cn } from "@/lib/utils"
 
 const links = [
@@ -44,7 +43,7 @@ export function Navbar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-16 flex-col items-center justify-center gap-1 rounded-full text-xs md:h-10 md:px-5 md:text-base md:font-medium",
+                "flex h-16 flex-col items-center justify-center gap-1 rounded-full text-xs transition-colors duration-150 ease-out md:h-10 md:px-5 md:text-base md:font-medium",
                 active ? "md:bg-muted" : "font-normal md:hover:bg-muted",
                 focusRing
               )}
@@ -54,8 +53,7 @@ export function Navbar() {
                 className="size-5 md:hidden"
                 strokeWidth={1.5}
               />
-              {/* -mb-2 cancels the swap's own bottom padding, so words stay level with the bar. */}
-              <RandomLetterSwap label={label} className="-mb-2" />
+              {label}
             </Link>
           )
         })}

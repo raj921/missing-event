@@ -1,7 +1,7 @@
+import type { Metadata } from "next"
 import { JetBrains_Mono, Inter } from "next/font/google"
 
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
 import { Navbar } from "@/components/navbar"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +17,8 @@ const fontMono = JetBrains_Mono({
   variable: "--font-mono",
 })
 
+export const metadata: Metadata = { title: "Missing Events" }
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -25,7 +27,6 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
       className={cn(
         "antialiased",
         fontMono.variable,
@@ -34,12 +35,10 @@ export default function RootLayout({
       )}
     >
       <body className="pb-16 md:pb-0">
-        <ThemeProvider>
-          <Navbar />
-          <main className="mx-auto max-w-280 px-4 pt-8 pb-16 md:pt-16">
-            {children}
-          </main>
-        </ThemeProvider>
+        <Navbar />
+        <main className="mx-auto max-w-280 px-4 pt-8 pb-16 md:pt-16">
+          {children}
+        </main>
       </body>
     </html>
   )
