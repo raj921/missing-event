@@ -1,12 +1,18 @@
-import { Geist, Geist_Mono, Inter } from "next/font/google"
+import { JetBrains_Mono, Inter } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@/lib/utils";
+import { Navbar } from "@/components/navbar"
+import { cn } from "@/lib/utils"
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'})
+// The optical size axis gives headlines the tighter Inter Display shapes used in the design.
+const inter = Inter({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-sans",
+})
 
-const fontMono = Geist_Mono({
+const fontMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
@@ -20,10 +26,20 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
+      className={cn(
+        "antialiased",
+        fontMono.variable,
+        "font-sans",
+        inter.variable
+      )}
     >
-      <body>
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className="pb-16 md:pb-0">
+        <ThemeProvider>
+          <Navbar />
+          <main className="mx-auto max-w-280 px-4 pt-8 pb-16 md:pt-16">
+            {children}
+          </main>
+        </ThemeProvider>
       </body>
     </html>
   )
