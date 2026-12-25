@@ -37,3 +37,13 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+node_modules/
+dist/
+.env
+
+# synced Prisma agent skills (restored by postinstall)
+.agents/skills/
+.claude/skills/
+.cursor/skills/
+.devin/skills/
+skills-lock.json

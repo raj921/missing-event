@@ -1,0 +1,130 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+
+enum RetryProfile {
+    @@type("pg/text@1")
+    standard = "standard"
+    demo     = "demo"
+}
+
+enum MockMode {
+    @@type("pg/text@1")
+    healthy      = "healthy"
+    fail_500     = "fail_500"
+    slow_timeout = "slow_timeout"
+}
+
+enum DeliveryStatus {
+    @@type("pg/text@1")
+    pending    = "pending"
+    delivering = "delivering"
+    delivered  = "delivered"
+    dead       = "dead"
+}
+
+enum AttemptTrigger {
+    @@type("pg/text@1")
+    auto   = "auto"
+    replay = "replay"
+}
+
+enum ErrorType {
+    @@type("pg/text@1")
+    timeout            = "timeout"
+    connection_refused = "connection_refused"
+    http_5xx           = "http_5xx"
+    http_4xx           = "http_4xx"
+    network_error      = "network_error"
+    blocked_address    = "blocked_address"
+    worker_crash       = "worker_crash"
+}
+
+
+model Source {
+    id    Int    @id @default(autoincrement())
+    slug  String @unique
+    name  String
+    signing_secret String
+    created_at DateTime @default(now()) @onCreate(now())
+    events Events[]
+
+    @@map("sources")
+}
+model Events {
+    id BigInt @id @default(autoincrement())
+    source_id Int
+    external_id String
+    type String
+    customer_ref String?
+    headers Json(storage: jsonb)
+    raw_body String
+    received_at DateTime @default(now()) @onCreate(now())
+    source Source @relation(fields: [source_id], references: [id])
+    deliveries Deliveries[]
+
+    @@unique([source_id, external_id])
+    @@index([sort(received_at, Desc)])
+    @@map("events")
+}
+
+model Apps {
+    id Int @id @default(autoincrement())
+    name String
+    url String
+    is_active Boolean @default(true)
+    timeout_ms Int @default(5000)
+    max_concurrency  Int @default(5)
+    retry_profile  RetryProfile @default(standard)
+    mock_mode MockMode?
+    created_at DateTime @default(now()) @onCreate(now())
+    deliveries Deliveries[]
+
+    @@map("apps")
+}
+
+model Deliveries {
+    id BigInt @id @default(autoincrement())
+    event_id BigInt
+    app_id Int
+    status DeliveryStatus @default(pending)
+    attempt_count Int @default(0)
+    trigger AttemptTrigger @default(auto)
+    next_attempt_at DateTime @default(now()) @onCreate(now())
+    locked_until DateTime?
+    lease_token Uuid?
+    last_error String?
+    created_at DateTime @default(now()) @onCreate(now())
+    updated_at DateTime @default(now()) @onCreate(now()) @onUpdate(now())
+    event Events @relation(fields: [event_id], references: [id])
+    app Apps @relation(fields: [app_id], references: [id])
+    attempts Attempts[]
+
+    @@unique([event_id, app_id])
+    @@index([app_id, status, next_attempt_at])
+    @@index([status, locked_until])
+    @@map("deliveries")
+}
+
+
+model Attempts {
+    id BigInt @id @default(autoincrement())
+    delivery_id BigInt
+    attempt_number Int
+    trigger AttemptTrigger
+    started_at DateTime @default(now()) @onCreate(now())
+    duration_ms Int
+    status_code Int?
+    error_type ErrorType?
+    error_message String?
+    response_body String?
+    delivery Deliveries @relation(fields: [delivery_id], references: [id])
+
+    @@index([delivery_id, sort(started_at, Desc)])
+    @@index([sort(started_at, Desc)])
+    @@map("attempts")
+}
