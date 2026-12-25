@@ -10,7 +10,7 @@ Postgres acts as the durable single source of truth enforcing inbound deduplicat
 
 ## Out of Scope
 - Ingestion HTTP routes (Plan 04) or background delivery worker (Plan 05)
-- Switching UI pages off mock data yet (Plan 06)
+- Switching the screens off sample data (Plan 06), or any new screen work
 
 ## Decisions
 - **Decision:** Single unified `events` table across all sources (`stripe`, `shopify`, `github`, and future services) instead of per-source tables. — **Why:** Adding two new services next month requires zero schema migrations.
@@ -21,7 +21,7 @@ Postgres acts as the durable single source of truth enforcing inbound deduplicat
 - **Decision:** Host Postgres on Supabase's free plan, the worker on Fly.io and the web app on Vercel, and deploy a bare version in this plan. — **Why:** Checked 2026-12-25. Render has no free background workers and its free web services sleep after 15 minutes without inbound traffic. Fly.io's free plan covers $5 of usage a month once a card is added, and one always-on 512MB machine costs $3.69. Neon's free 100 CU-hours last about 400 hours at 0.25 CU, which a constantly polling worker would use up in 17 days; Supabase only pauses a free project after a week of inactivity.
 
 ## Context
-- **Skills / Docs:** `CLAUDE.md`, Prisma docs/skills, `lib/types/domain.ts`.
+- **Skills / Docs:** `CLAUDE.md`, Prisma docs/skills, and the fields the finished screens show (`lib/sample-events.ts`, `app/apps/app-form.tsx`).
 - **Files to read / touch:** `prisma/schema.prisma`, `prisma/migrations/*`, `prisma/seed.ts`, `lib/db.ts`, `worker/index.ts` (heartbeat only), `fly.toml`.
 
 ## Design

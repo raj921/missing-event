@@ -1,5 +1,5 @@
 # 01 — Design System & Visual Tokens
-**Status:** Review
+**Status:** Done, with changes (see Close-Out Report)
 **Branch:** plan-01-design-system
 
 ## Request
@@ -51,9 +51,8 @@ Every color, border, spacing step, font scale, and status indicator lives once i
 - **Manual checks:** Confirm visual hierarchy feels calm, crisp, and non-template before starting Plan 02.
 
 ## Close-Out Report
-*(Pending build)*
-- **Done:** 
-- **Verified:** 
-- **Design:** 
-- **Manual checks for user:** 
-- **CLAUDE.md updates proposed:** 
+- **Done:** Color (light and dark), type and radius tokens in `app/globals.css`; Inter and JetBrains Mono; no theme toggle. Restyled `Button`, top bar and phone tabs, `PillTab`, `OutageTimeline`, shared `focusRing` and `radioStyle`. Lint blocks raw colors, odd type sizes, shadows, gradients and copied focus styles.
+- **Changed:** Parts were built inside the real screens instead of in a component library first. The other shadcn/ui parts in step 2 were not added: native inputs, `<dialog>` and `<details>` were enough.
+- **Dropped:** The `/design-system` page. The real screens already show every part, and Riya would never see it.
+- **Moved to Plan 06:** Contrast test, and exact versions for `@ui-sdk/core` and `@ui-sdk/react`.
+- **Verified:** `npm run typecheck`, `npm run lint`, `npm run build`.

@@ -1,5 +1,5 @@
 # 02 — Control Room UI & Data Contracts
-**Status:** Review
+**Status:** Done, with changes (see Close-Out Report)
 **Branch:** plan-02-control-room-ui
 
 ## Request
@@ -48,9 +48,7 @@ Riya can open the app without instructions on a laptop or phone, immediately rea
 - **Manual checks:** Walk through the UI without reading labels to confirm a reviewer immediately knows how to inspect and recover an outage.
 
 ## Close-Out Report
-*(Pending build)*
-- **Done:** 
-- **Verified:** 
-- **Design:** 
-- **Manual checks for user:** 
-- **CLAUDE.md updates proposed:** 
+- **Done:** Home, Events, event details, resend question, Apps, Add/Edit app and Send test events, on desktop and phone, in light and dark. Also the empty, loading and nothing-wrong states. All on sample data.
+- **Changed:** Built screens first, straight from the design, so the data the backend must return is known before writing it. Sample data sits in `lib/sample-events.ts`, `app/page.tsx`, `app/apps/page.tsx`, `app/simulator/page.tsx` and `components/outage-timeline.tsx`. There is no `lib/types/domain.ts` or `lib/data/`; Plan 06 adds the real queries.
+- **Moved to Plan 06:** `J`/`K` keys, and the 150-event check (the sample has 8 events).
+- **Verified:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. 11 screens and states at 7 widths from 320 to 1024 px: no sideways scroll, and touch targets of at least 44 px on phones. Resend flow at 390 px. Not tested on a real phone.

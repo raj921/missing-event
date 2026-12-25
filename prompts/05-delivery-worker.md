@@ -9,18 +9,18 @@ Build a persistent background delivery worker (`npm run worker`) that claims due
 Short outages heal automatically with zero human intervention; a failing or hanging app never slows down a healthy app; and if the worker crashes mid-delivery, expired leases recover automatically without losing events.
 
 ## Out of Scope
-- UI replay buttons and Outage Report screen wiring (Plan 06)
+- Connecting the resend buttons and Outage Report to real data (Plan 06), or any new screen work
 
 ## Decisions
 - **Decision:** Run the delivery worker as a dedicated persistent Node process (`scripts/worker.ts` / `worker/index.ts`) rather than inside Vercel serverless functions or daily crons. — **Why:** Eliminates serverless execution timeouts and gives sub-second delivery latency plus reliable short-outage recovery.
 - **Decision:** Two retry schedules, chosen per app by `apps.retry_profile`, both with ±20% jitter. — **Why:** Riya's server was down for 20 minutes, so real apps must keep retrying well past that. Reviewers still need to see an event go `dead` without waiting an hour.
   - `standard` (default for every app Riya adds): `5s, 15s, 30s, 1m, 2m, 5m`, then `10m` five times. 12 attempts over about 59 minutes. After a 20-minute outage, everything recovers within about 12 minutes of the app coming back.
-  - `demo` (the two built-in apps only, labeled in the UI): `2s, 5s, 15s, 30s`. 5 attempts over about a minute.
+  - `demo` (the default for the two built-in apps; the Add app form also offers it, labeled "Demo"): `2s, 5s, 15s, 30s`. 5 attempts over about a minute.
 - **Decision:** Count an attempt when it is claimed, not when it finishes. — **Why:** A delivery that crashes the worker still uses up its attempts and ends `dead`, instead of retrying forever.
 - **Decision:** Only the current lease holder can save a result, checked with `lease_token`. — **Why:** A worker that stalls past its lease must not overwrite the result of the worker that took over.
 
 ## Context
-- **Skills / Docs:** `CLAUDE.md`, `prompts/03-database.md`, `.claude/agents/webhook-backend.md`.
+- **Skills / Docs:** `CLAUDE.md`, `prompts/03-database.md`.
 - **Files to read / touch:** `worker/index.ts`, `worker/claim.ts`, `worker/deliver.ts`, `worker/backoff.ts`, `lib/net/safe-fetch.ts`, `scripts/check-isolation.ts`, `package.json`.
 
 ## Design
@@ -59,6 +59,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
 3. Implement `lib/net/safe-fetch.ts`, then the bounded-response HTTP sender + result writer (`worker/deliver.ts`).
 4. Wire main worker loop with graceful `SIGINT`/`SIGTERM` shutdown (`worker/index.ts`).
 5. Write and run `scripts/check-isolation.ts` (`npm run check:isolation`).
+6. Deploy the worker to Fly.io in place of the heartbeat, and check that one live event is delivered.
 
 ## Verification Plan
 - **Automated checks (`npm run check:isolation`):**

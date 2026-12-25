@@ -49,6 +49,7 @@ const eslintConfig = defineConfig([
     ".cursor/**",
     ".devin/**",
     "src/prisma/contract.d.ts",
+    "migrations/snapshots/**",
   ]),
 ]);
 

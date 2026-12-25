@@ -3,12 +3,13 @@
 **Branch:** plan-06-simulator-and-outages
 
 ## Request
-Build the built-in mock target apps and signed event simulator, swap `lib/data/` from mock data to live Postgres queries, implement single and bulk replay APIs, and power automatic Outage Reports on Home. Add `npm run check:recovery`.
+Build the built-in mock target apps and signed event simulator, connect the finished screens to live Postgres data, implement single and bulk replay APIs, and power automatic Outage Reports on Home. Add `npm run check:recovery`.
 
 ## Goal
 Anyone can open the app with zero external servers, switch the Orders App to Fail or Slow, fire 1 or 100 realistic Stripe/Shopify/GitHub events, watch the Secondary App stay healthy while Orders App fails, read the automatic Outage Report on Home, restore Orders App, and recover all missed events in one click.
 
 ## Out of Scope
+- New screens or redesigns. The screens from Plan 02 keep their layout; only their data changes
 - User authentication or external Stripe API reconciliation (documented under "What I'd build next" in `PRODUCT.md`)
 
 ## Decisions
@@ -17,9 +18,15 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
 - **Decision:** An outage ends at the app's first success, not after a quiet gap. — **Why:** Retries can be 10 minutes apart, so a 5-minute gap rule would report one outage as several.
 - **Decision:** Block private and internal addresses for every app URL people add. — **Why:** The live app has no login, so a stranger could otherwise make our worker call internal services.
 
+- **Decision:** The screens' words map to the stored status like this. — **Why:** The screens were built first, so the backend has to match them.
+  - `dead` -> "Gave up"; `delivered` -> "Delivered"; `pending` or `delivering` after a failed try in the current run -> "Retrying".
+  - `pending` or `delivering` before the first try of a run has finished, including right after a resend -> "Sending". This word is new: the screens don't have it yet.
+  - Form fields: "Seconds to wait" -> `timeout_ms` (1 to 30 s), "Events at once" -> `max_concurrency` (1 to 20), "If it fails" -> `retry_profile`. The server checks these limits too, not only the form.
+- **Decision:** Apps that people add must use `https`. — **Why:** The form already refuses `http`, and event bodies hold customer data.
+
 ## Context
 - **Skills / Docs:** `CLAUDE.md`, `prompts/02-control-room-ui.md`, `prompts/04-durable-ingest.md`, `prompts/05-delivery-worker.md`.
-- **Files to read / touch:** `app/api/mock-apps/[appId]/route.ts`, `app/api/simulate/route.ts`, `app/api/deliveries/replay/route.ts`, `app/api/apps/**`, `app/api/events/**`, `app/api/outages/route.ts`, `lib/outages/compute-reports.ts`, `lib/net/safe-fetch.ts` (from Plan 05), `lib/data/*` (swap mocks -> Postgres).
+- **Files to read / touch:** `app/api/mock-apps/[appId]/route.ts`, `app/api/simulate/route.ts`, `app/api/deliveries/replay/route.ts`, `app/api/apps/**`, `app/api/events/**`, `app/api/outages/route.ts`, `lib/outages/compute-reports.ts`, `lib/net/safe-fetch.ts` (from Plan 05), `lib/data/*` (new Postgres queries), and the files that hold sample data now: `lib/sample-events.ts`, `app/page.tsx`, `app/apps/page.tsx`, `app/simulator/page.tsx`, `components/outage-timeline.tsx`.
 
 ## Design
 - **Principle:** Turn raw delivery failures into one calm, actionable Outage Report—and make every failure mode effortlessly demonstrable.
@@ -43,13 +50,13 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
      - Only touches `dead` deliveries, plus `delivered` ones the user explicitly confirmed. `pending` and `delivering` are skipped and reported back as skipped.
      - Updates `status = 'pending'`, `trigger = 'replay'`, `attempt_count = 0`, `next_attempt_at = now() + gentleStagger`, `locked_until = null`, `lease_token = null`. Prior `attempts` rows remain untouched.
   5. **Safe App URLs (`lib/net/safe-fetch.ts`):**
-     - Allow only `http` and `https`, with no username or password in the URL.
+     - Allow only `https`, with no username or password in the URL.
      - Resolve the hostname and refuse loopback, private, link-local, carrier-NAT, multicast and reserved ranges, for IPv4, IPv6 and IPv4-mapped IPv6. If any resolved address is refused, refuse the URL.
      - Check when the app is saved (clear form error) and again on every delivery, connecting to the exact address that was checked so DNS can't change in between.
      - Built-in apps skip the check because their URL is built from `APP_URL` on the server, never from user input. `ALLOW_PRIVATE_TARGETS=true` turns the check off for local proof scripts only; the worker refuses to start with it in production.
      - The API never lets a caller set `mock_mode` on an app they added.
-  6. **Live UI Wiring:** Swap `lib/data/` to real API/Postgres queries; poll every 2s while any delivery is `pending` or `delivering`, and pause/slow when everything is settled.
-- **Invariants:** Preserves all 8 invariants from `CLAUDE.md`; UI contracts from Plan 02 remain intact.
+  6. **Live UI Wiring:** Replace the sample data with real API/Postgres queries; poll every 2s while any delivery is `pending` or `delivering`, and pause/slow when everything is settled.
+- **Invariants:** Preserves all 8 invariants from `CLAUDE.md`; screens from Plan 02 keep their layout.
 - **Failure Modes:**
   - Replaying an already-`delivered` event accidentally -> require explicit confirmation for replaying delivered events, default bulk replay to `dead` only.
   - Self-calling `localhost` vs deployed public URL in Simulator -> resolve base URL cleanly from env (`APP_URL`) or internal handler.
@@ -59,8 +66,9 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
 1. Implement `POST /api/mock-apps/[appId]` and `PATCH /api/apps/[appId]` (toggling `mock_mode` on built-in apps only) and `POST /api/apps` (adding new apps, with the safe URL check).
 2. Implement `POST /api/simulate` (single event + 100-event signed burst).
 3. Implement `lib/outages/compute-reports.ts` and `POST /api/deliveries/replay`.
-4. Swap `lib/data/` from mocks to live Postgres queries and wire interactive actions (toggle app mode, fire events, single/bulk replay, add app) + adaptive polling.
+4. Replace the sample data with live Postgres queries, connect the actions (toggle app mode, fire events, single/bulk replay, add app), add adaptive polling, then delete the sample data. No made-up number may stay on a screen.
 5. Add and run `scripts/check-recovery.ts` (`npm run check:recovery`).
+6. Finish what Plans 01 and 02 left: `J`/`K` keys on Events, the "Sending" status, a contrast test for both themes, exact versions for `@ui-sdk/*`, and an Events page check with 150 or more real events.
 
 ## Verification Plan
 - **Automated checks (`npm run check:recovery`):**
@@ -69,7 +77,7 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
   3. Set Orders App = `healthy`, trigger bulk replay -> verify all 20 become `delivered` and each delivery retains both its failed and succeeded `attempts`, and the report counts them as resent, not auto-recovered.
   4. Set Orders App = `fail_500`, fire 5 events, restore it before retries run out -> all 5 count as auto-recovered.
   5. Unit check: failures 10 minutes apart with no success between them -> one outage, not several.
-  6. Add apps with `http://127.0.0.1`, `http://10.0.0.1`, `http://[::1]` and a hostname that resolves to a private address -> all rejected with a clear message.
+  6. Add apps with `https://127.0.0.1`, `https://10.0.0.1`, `https://[::1]`, a plain `http` address, and a hostname that resolves to a private address -> all rejected with a clear message.
 - **Browser / visual checks:** Run the full outage-and-recovery flow and 100-event burst in browser at `1440px` and `390px`.
 - **Manual checks:** Verify Outage Report wording feels clear and calming, not robotic.
 

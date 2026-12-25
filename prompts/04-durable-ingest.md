@@ -9,6 +9,7 @@ Build `POST /api/ingest/[sourceSlug]` to verify Stripe, Shopify, and GitHub sign
 Every accepted webhook is durably committed to Postgres alongside one `pending` delivery per active app BEFORE HTTP `202` is returned. Invalid signatures fail fast (`401`), duplicates return `200` safely, and unknown event types are never dropped.
 
 ## Out of Scope
+- Any screen work. The Events page keeps its sample data until Plan 06
 - Outbound HTTP delivery or retry logic inside the ingest route (never block ingest on downstream apps)
 
 ## Decisions
@@ -16,7 +17,7 @@ Every accepted webhook is durably committed to Postgres alongside one `pending` 
 - **Decision:** Extract `customer_ref` best-effort (Stripe `data.object.customer` / `receipt_email`, Shopify `customer.email` / `customer.id`, null for GitHub) without ever failing ingestion if absent. — **Why:** Powers accurate affected-customer counts in Outage Reports while staying resilient to schema changes.
 
 ## Context
-- **Skills / Docs:** `CLAUDE.md`, `prompts/03-database.md`, `.claude/agents/webhook-backend.md`.
+- **Skills / Docs:** `CLAUDE.md`, `prompts/03-database.md`.
 - **Files to read / touch:** `lib/ingest/verify-signature.ts`, `lib/ingest/extract-event.ts`, `app/api/ingest/[sourceSlug]/route.ts`, `scripts/check-ingest.ts`, `package.json`.
 
 ## Design
@@ -51,7 +52,8 @@ Every accepted webhook is durably committed to Postgres alongside one `pending` 
 1. Implement pure signature verification helpers (`lib/ingest/verify-signature.ts`) plus signing helper for tests/simulator.
 2. Implement metadata extraction helpers (`lib/ingest/extract-event.ts`).
 3. Build `app/api/ingest/[sourceSlug]/route.ts` with atomic event + fan-out delivery transaction.
-4. Add `scripts/check-ingest.ts` (`npm run check:ingest`) and run it against the live local server.
+4. Add `scripts/check-ingest.ts` (`npm run check:ingest`) and run it against the local server.
+5. Deploy, then run the same check against the live URL. Remove its test events afterwards.
 
 ## Verification Plan
 - **Automated checks (`npm run check:ingest`):**
