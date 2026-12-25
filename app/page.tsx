@@ -82,7 +82,7 @@ export default function Home() {
                 <p className="text-muted-foreground">{event.detail}</p>
               </div>
               <p className="hidden font-mono lg:block">{event.type}</p>
-              <p className="order-last col-span-2 font-mono wrap-anywhere lg:order-none lg:col-span-1">
+              <p className="order-last col-span-2 font-mono wrap-anywhere lg:order-0 lg:col-span-1">
                 {event.error}
               </p>
               <p className="font-medium text-failed-text tabular-nums">
