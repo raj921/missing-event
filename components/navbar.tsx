@@ -33,7 +33,7 @@ export function Navbar() {
       {/* Tabs at the bottom on phones, centered in the bar from md up. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-background pb-[env(safe-area-inset-bottom)] md:static md:flex md:gap-2 md:border-0 md:pb-0"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-background pb-[env(safe-area-inset-bottom)] md:relative md:isolate md:flex md:gap-2 md:border-0 md:pb-0"
       >
         {links.map(({ href, label, icon: Icon }) => {
           const active = pathname === href
@@ -44,7 +44,7 @@ export function Navbar() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-16 flex-col items-center justify-center gap-1 rounded-full text-xs transition-colors duration-150 ease-out md:h-10 md:px-5 md:text-base md:font-medium",
-                active ? "md:bg-muted" : "font-normal md:hover:bg-muted",
+                active ? "nav-active" : "font-normal md:hover:bg-muted",
                 focusRing
               )}
             >
@@ -57,6 +57,9 @@ export function Navbar() {
             </Link>
           )
         })}
+        {links.some(({ href }) => href === pathname) && (
+          <span aria-hidden className="nav-pill hidden md:block" />
+        )}
       </nav>
 
       <Link
