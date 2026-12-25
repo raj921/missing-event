@@ -3,7 +3,7 @@ import { CircleAlert, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { checkAddress } from "@/lib/check-address"
-import { cn, focusRing } from "@/lib/utils"
+import { cn, focusRing, radioStyle } from "@/lib/utils"
 
 export type AppSettings = {
   name: string
@@ -163,10 +163,7 @@ export function AppForm({
               name="retry"
               value={value}
               defaultChecked={value === (app?.retry ?? "standard")}
-              className={cn(
-                "grid size-5 shrink-0 appearance-none place-items-center rounded-full border border-input before:size-2.5 before:rounded-full checked:border-primary checked:before:bg-primary",
-                focusRing
-              )}
+              className={radioStyle}
             />
             <span>
               <span className="block font-medium">{label}</span>

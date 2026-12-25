@@ -12,15 +12,19 @@ const links = [
   { href: "/apps", label: "Apps", icon: Server },
 ]
 
+// Event details cover the top bar on phones, so its links must not take focus there.
+const underDetails = "max-md:in-[body:has(#event-details)]:invisible"
+
 export function Navbar() {
   const pathname = usePathname()
 
   return (
-    <header className="mx-auto grid h-16 max-w-280 grid-cols-[1fr_auto] items-center px-4 font-medium tracking-[0.015em] md:grid-cols-[1fr_auto_1fr]">
+    <header className="mx-auto grid h-16 max-w-280 grid-cols-[1fr_auto] items-center bg-background px-4 font-medium tracking-[0.015em] md:sticky md:top-0 md:z-10 md:grid-cols-[1fr_auto_1fr]">
       <Link
         href="/"
         className={cn(
           "flex h-11 items-center justify-self-start rounded-full",
+          underDetails,
           focusRing
         )}
       >
@@ -61,8 +65,10 @@ export function Navbar() {
 
       <Link
         href="/simulator"
+        aria-current={pathname === "/simulator" ? "page" : undefined}
         className={cn(
-          "flex h-11 items-center justify-self-end rounded-full text-sm md:text-base",
+          "flex h-11 items-center justify-self-end rounded-full text-sm md:h-10 md:text-base md:aria-[current=page]:bg-muted md:aria-[current=page]:px-5",
+          underDetails,
           focusRing
         )}
       >
