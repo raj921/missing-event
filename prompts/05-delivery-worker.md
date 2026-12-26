@@ -1,5 +1,5 @@
 # 05 — Isolated Delivery Worker & Retry Engine
-**Status:** Approved, built and checked locally. Not deployed (step 6)
+**Status:** Done and live
 **Branch:** plan-05-delivery-worker
 
 ## Request
@@ -62,7 +62,7 @@ Short outages heal automatically with zero human intervention; a failing or hang
 3. *(Done)* Implement `lib/net/safe-fetch.ts`, then the bounded-response HTTP sender + result writer (`worker/deliver.ts`).
 4. *(Done)* Wire main worker loop with graceful `SIGINT`/`SIGTERM` shutdown (`worker/index.ts`).
 5. *(Done)* Write and run `scripts/check-isolation.ts` (`npm run check:isolation`).
-6. After Plan 06 adds the built-in demo apps, because until then their addresses answer `404` and every live delivery to them would end `dead`: deploy the worker to Render in place of the heartbeat, and check that one live event is delivered. Measure an hour of idle traffic, and check that a month of it fits in the 5 GB limits.
+6. *(Done, with 25 minutes of idle traffic measured instead of an hour)* After Plan 06 adds the built-in demo apps, because until then their addresses answer `404` and every live delivery to them would end `dead`: deploy the worker to Render in place of the heartbeat, and check that one live event is delivered. Measure an hour of idle traffic, and check that a month of it fits in the 5 GB limits.
 
 ## Verification Plan
 - **Automated checks (`npm run check:isolation`):**
@@ -77,7 +77,6 @@ Short outages heal automatically with zero human intervention; a failing or hang
 - **Manual checks:** Kill worker with `Ctrl+C` mid-batch, restart it, and verify zero events are stuck forever.
 
 ## Close-Out Report
-*(Steps 1 to 5 only. Finish this after step 6.)*
 - **Done:** The worker takes due deliveries, sends each app its own copy, retries on the app's schedule and marks a delivery `dead` when its tries run out. It picks up deliveries left behind by a crashed worker, and finishes what it is sending before it stops.
 - **Changed:**
   - Each step that changes a delivery is one SQL statement, so no transaction stays open while we wait for an app.
@@ -91,8 +90,10 @@ Short outages heal automatically with zero human intervention; a failing or hang
   - Two workers shared 100 deliveries and one was stopped partway. Each delivery was sent exactly once.
   - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run check:ingest`.
   - Idle for 30 seconds, the worker sent 547 and received 149 bytes a second. That is about 1.4 GB and 0.4 GB a month before encryption, under the 5 GB limits.
-- **Not checked yet:** Anything on Render or Supabase, and a full 20-minute outage in real time. A test adds up the waits instead.
+  - Live on 26 December 2026: one signed Stripe event sent over the internet reached both demo apps on the first try, about 0.7 seconds after it arrived.
+  - Live idle traffic: about 1 check a second for 25 minutes, at 590 bytes sent and 194 received per check with encryption. That is about 1.5 GB a month from Render and 0.5 GB from Supabase. The next release ended the hour early.
+- **Not checked yet:** Killing the worker on the live site, and a full 20-minute outage in real time. A test adds up the waits instead.
 - **Design:** Every result is saved only by the worker that holds the lease, so a stalled worker cannot overwrite a newer result.
 - **Known limit:** If a worker dies after an app accepts an event but before we save that, the app gets the event again. The event ID header lets it spot the copy.
-- **Manual checks for user:** None until the built-in demo apps exist.
+- **Manual checks for user:** After a day, look at the bandwidth pages in Render and Supabase.
 - **CLAUDE.md updates proposed:** `check:isolation` runs only on a local database with no unfinished deliveries. Stop your own worker first.

@@ -1,5 +1,5 @@
 # 06 — Built-In Simulator, Live Data Wiring, Outage Reports & Bulk Replay
-**Status:** Approved. Steps 1 to 5 built and checked locally, not deployed. Step 6 is partly done
+**Status:** Live. Step 6 has two items left
 **Branch:** plan-06-simulator-and-outages
 
 ## Request
@@ -88,9 +88,15 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
 - **Manual checks:** Verify Outage Report wording feels clear and calming, not robotic.
 
 ## Close-Out Report
-*(Pending build)*
-- **Done:** 
-- **Verified:** 
-- **Design:** 
-- **Manual checks for user:** 
-- **CLAUDE.md updates proposed:** 
+*(Two items of step 6 are left.)*
+- **Done:** Demo apps, signed test events, resending, Outage Reports, and real data on all four screens. The sample data is deleted.
+- **Changed:** Only an event that has not failed before can open an outage. The screens reload every 3 seconds while events move, not every 2.
+- **Verified:**
+  - `npm run check:recovery` passed 7 of 7, `check:ingest` 8 of 8 and `check:isolation` 9 of 9, plus typecheck, lint, unit tests and the build.
+  - The Events page loads in about half a second with 20,000 events. Its first query failed at that size.
+  - Live on 26 December 2026: 100 events saved in 0.4 seconds with Orders App failing. The other app got all 100 in about 9 seconds. Orders App gave up on all 100 after its demo retries, about 70 seconds. One tap on Home at 390 px delivered all 100 in under 10 seconds, and each kept its 5 failed tries.
+- **Not checked yet:** A real phone, and the slow setting on the live site.
+- **Design:** What needs Riya comes first on Home, with one button that fixes it.
+- **Known limits:** No login, so anyone with the link can resend events or add an app. Two bad orders in a row, with no success between them, still show as a very short outage.
+- **Manual checks for user:** Make Orders App slow in Send test events, send 100, and watch Home. Do it once on your phone.
+- **CLAUDE.md updates proposed:** None.
