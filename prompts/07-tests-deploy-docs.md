@@ -1,5 +1,5 @@
 # 07 — Tests, Production Deploy, Docs & Submission
-**Status:** Approved. Step 1 is done. README, PRODUCT.md and ARCHITECTURE.md are drafted and need Raj's edits
+**Status:** Approved. Step 1 is done. README, PRODUCT.md, ARCHITECTURE.md and ai/PROMPTS.md are drafted and need Raj's edits
 **Branch:** plan-07-tests-deploy-docs
 
 ## Request
@@ -41,7 +41,7 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 1. *(Done)* Write and run the automated test suite (`npm test`).
 2. Apply any new migration to Supabase, then deploy the final Web App to Vercel and the Delivery Worker to Render. Check the seed data. Check that all three have enough free usage left for the 14 days, and that the worker is awake.
 3. Run all 4 reviewer scenarios against the **live URL** in a private/incognito window on laptop and phone.
-4. *(First three drafted; `/ai/PROMPTS.md` left)* Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
+4. *(Drafted; needs Raj's rewrite)* Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
 5. Prune `CLAUDE.md`, export sanitized AI sessions into `/ai/sessions`, run Paxel upload script, and save `/ai/paxel-report.pdf`.
 6. Record the 5-minute demo video (send event -> fail -> recover -> explain one proud decision).
 
