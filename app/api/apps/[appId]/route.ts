@@ -12,7 +12,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const { appId } = await params;
   const id = Number(appId);
 
-  if (!Number.isInteger(id) || id <= 0) {
+  // The largest id the column can hold. Postgres refuses to look up a bigger one.
+  if (!Number.isInteger(id) || id <= 0 || id > 2_147_483_647) {
     return NextResponse.json({ error: "Invalid appId" }, { status: 400 });
   }
 

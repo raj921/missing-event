@@ -67,10 +67,20 @@ export async function POST(request: Request) {
   if (!name) {
     return NextResponse.json({ error: "Name is required" }, { status: 400 });
   }
+  // Postgres can't store a NUL character, and no name needs the others.
+  if (name.length > 60 || /\p{Cc}/u.test(name)) {
+    return NextResponse.json(
+      { error: "Name must be plain text, up to 60 characters" },
+      { status: 400 }
+    );
+  }
 
   const rawUrl = typeof body.url === "string" ? body.url.trim() : "";
   if (!rawUrl) {
     return NextResponse.json({ error: "URL is required" }, { status: 400 });
+  }
+  if (rawUrl.length > 2048) {
+    return NextResponse.json({ error: "This address is too long" }, { status: 400 });
   }
 
   const urlError = await validateAppUrl(rawUrl);
@@ -78,8 +88,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: urlError }, { status: 400 });
   }
 
-  const timeoutMs = body.timeout_ms === undefined ? 5000 : Number(body.timeout_ms);
-  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 30_000) {
+  const timeoutMs = body.timeout_ms === undefined ? 5000 : body.timeout_ms;
+  if (
+    typeof timeoutMs !== "number" ||
+    !Number.isInteger(timeoutMs) ||
+    timeoutMs < 1000 ||
+    timeoutMs > 30_000
+  ) {
     return NextResponse.json(
       { error: "Timeout must be between 1 and 30 seconds" },
       { status: 400 }
@@ -87,8 +102,9 @@ export async function POST(request: Request) {
   }
 
   const maxConcurrency =
-    body.max_concurrency === undefined ? 5 : Number(body.max_concurrency);
+    body.max_concurrency === undefined ? 5 : body.max_concurrency;
   if (
+    typeof maxConcurrency !== "number" ||
     !Number.isInteger(maxConcurrency) ||
     maxConcurrency < 1 ||
     maxConcurrency > 20
