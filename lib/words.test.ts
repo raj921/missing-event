@@ -112,3 +112,18 @@ test("an app is failing, working again, working or unused", () => {
     "The last event failed"
   )
 })
+
+test("only money that changed hands is called a payment", () => {
+  const body = '{"data":{"object":{"amount":8400,"currency":"usd"}}}'
+  const said = (type: string) => summarize("Stripe", type, body)
+  assert.equal(said("charge.succeeded"), "$84.00 payment")
+  assert.equal(said("charge.failed"), "$84.00 failed payment")
+  for (const type of [
+    "charge.dispute.created",
+    "payment_intent.created",
+    "payment_intent.canceled",
+    "payout.paid",
+    "payout.failed",
+  ])
+    assert.equal(said(type), undefined, type)
+})

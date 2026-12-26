@@ -112,10 +112,13 @@ export function summarize(source: string, type: string, body: string | null) {
       const { amount, amount_refunded, currency } = event.data.object
       const refund = type.includes("refund")
       const cents = refund ? amount_refunded : amount
-      if (typeof cents !== "number") return
+      // Disputes and payouts have an amount too, but nobody paid it to Riya.
+      const [, result] =
+        type.match(/^(?:charge|payment_intent)\..*(succeeded|failed)$/) ?? []
+      if (typeof cents !== "number" || !(refund || result)) return
       const what = refund
         ? "refund"
-        : type.endsWith("failed")
+        : result === "failed"
           ? "failed payment"
           : "payment"
       return `${money(cents, currency, true)} ${what}`
