@@ -13,6 +13,8 @@ import {
 test("durations read like a person would say them", () => {
   assert.equal(duration(0), "1 second")
   assert.equal(duration(45_000), "45 seconds")
+  assert.equal(duration(91_000), "91 seconds")
+  assert.equal(duration(120_000), "2 minutes")
   assert.equal(duration(20 * 60_000), "20 minutes")
   assert.equal(duration(180 * 60_000), "3 hours")
 })

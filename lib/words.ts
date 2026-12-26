@@ -37,7 +37,8 @@ export const plural = (count: number, word: string) =>
 /** "45 seconds", "20 minutes" or "3 hours". */
 export function duration(ms: number) {
   const seconds = Math.max(1, Math.round(ms / 1000))
-  if (seconds < 60) return plural(seconds, "second")
+  // Up to 2 minutes, so 91 seconds never reads as "2 minutes".
+  if (seconds < 120) return plural(seconds, "second")
   const minutes = Math.round(seconds / 60)
   if (minutes < 120) return plural(minutes, "minute")
   return plural(Math.round(minutes / 60), "hour")
