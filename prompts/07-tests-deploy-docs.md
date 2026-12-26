@@ -1,5 +1,5 @@
 # 07 — Tests, Production Deploy, Docs & Submission
-**Status:** Review
+**Status:** Approved. Step 1 is done. README, PRODUCT.md and ARCHITECTURE.md are drafted and need Raj's edits
 **Branch:** plan-07-tests-deploy-docs
 
 ## Request
@@ -13,6 +13,8 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 
 ## Decisions
 - **Decision:** Ship the final version to the Vercel, Supabase and Render projects running since Plan 03. — **Why:** They cost nothing and don't run out of trial credit during the 14-day review. Plan 03 has the limits we checked.
+- **Decision:** `npm test` covers what needs no database. The `check:` scripts cover the rest: saving, duplicates, claiming, leases, isolation and resending. — **Why:** Those only mean something against a real Postgres and a real worker, and the scripts already prove them.
+- **Decision:** Plan for a deadline of 29 December 2026. — **Why:** The brief first appears in our session on 24 December. If it arrived earlier, the deadline is earlier.
 
 ## Context
 - **Skills / Docs:** `CLAUDE.md`, all prior `prompts/01`–`06` Close-Out Reports.
@@ -36,10 +38,10 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
   - Prune `CLAUDE.md` to under 170 lines containing only what is still true.
 
 ## Implementation Steps
-1. Write and run the automated test suite (`npm test`).
+1. *(Done)* Write and run the automated test suite (`npm test`).
 2. Apply any new migration to Supabase, then deploy the final Web App to Vercel and the Delivery Worker to Render. Check the seed data. Check that all three have enough free usage left for the 14 days, and that the worker is awake.
 3. Run all 4 reviewer scenarios against the **live URL** in a private/incognito window on laptop and phone.
-4. Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
+4. *(First three drafted; `/ai/PROMPTS.md` left)* Draft `PRODUCT.md`, `ARCHITECTURE.md`, `README.md`, and `/ai/PROMPTS.md` (review and rewrite in my own voice).
 5. Prune `CLAUDE.md`, export sanitized AI sessions into `/ai/sessions`, run Paxel upload script, and save `/ai/paxel-report.pdf`.
 6. Record the 5-minute demo video (send event -> fail -> recover -> explain one proud decision).
 

@@ -8,7 +8,7 @@
 | 04 | [04-durable-ingest.md](./04-durable-ingest.md) | `POST /api/ingest/:source`, HMAC verify, Save-Before-ACK | Done, with changes |
 | 05 | [05-delivery-worker.md](./05-delivery-worker.md) | Isolated worker, `SKIP LOCKED` leases, backoff & timeouts | Done, with changes |
 | 06 | [06-simulator-and-outages.md](./06-simulator-and-outages.md) | Mock target apps, simulator, live Postgres wiring, Outage Reports & bulk replay | Done, with changes |
-| 07 | [07-tests-deploy-docs.md](./07-tests-deploy-docs.md) | Automated tests, live deploy, `PRODUCT.md`, `ARCHITECTURE.md`, `/ai` & Paxel | Review |
+| 07 | [07-tests-deploy-docs.md](./07-tests-deploy-docs.md) | Automated tests, live deploy, `PRODUCT.md`, `ARCHITECTURE.md`, `/ai` & Paxel | In progress |
 
 ## Where we are (26 December 2026)
 
