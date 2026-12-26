@@ -73,9 +73,13 @@ try {
     }
   }
 
-  for (const app of apps) {
+  // By position, because someone may have renamed one.
+  const demoApps = (await db.orm.public.Apps.orderBy((app) => app.id.asc()).all()).filter(
+    ({ mock_mode }) => mock_mode !== null,
+  );
+  for (const [i, app] of apps.entries()) {
     const { id } =
-      (await db.orm.public.Apps.where({ name: app.name }).first()) ??
+      demoApps[i] ??
       (await db.orm.public.Apps.create({ ...app, url: baseUrl }));
     await db.orm.public.Apps.where({ id }).updateFirst({
       ...app,

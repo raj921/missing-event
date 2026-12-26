@@ -84,7 +84,8 @@ export async function claimDue(db: Db, appId: number, slots: number): Promise<De
       FROM due, public.apps a, public.events e, public.sources s
       WHERE d.id = due.id AND a.id = d.app_id AND e.id = d.event_id AND s.id = e.source_id
       RETURNING d.id, d.lease_token, d.attempt_count, a.retry_profile, a.url, a.timeout_ms,
-        a.mock_mode IS NOT NULL AS built_in, d.event_id, e.type, s.slug AS source, e.raw_body
+        a.mock_mode IS NOT NULL AS built_in, d.event_id, e.type, s.slug AS source, e.raw_body,
+        COALESCE(e.headers->>'content-type', 'application/json') AS content_type
     `
       .returnsRow({
         id: "pg/int8@1",
@@ -98,6 +99,7 @@ export async function claimDue(db: Db, appId: number, slots: number): Promise<De
         type: "pg/text@1",
         source: "pg/text@1",
         raw_body: "pg/text@1",
+        content_type: "pg/text@1",
       })
       .build()
   );

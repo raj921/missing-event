@@ -20,6 +20,7 @@ export interface Delivery extends Lease {
   type: string;
   source: string;
   raw_body: string;
+  content_type: string;
 }
 
 export interface Result {
@@ -105,7 +106,7 @@ async function send(delivery: Delivery): Promise<Result> {
     allowPrivate: delivery.built_in,
     timeoutMs: delivery.timeout_ms,
     headers: {
-      "Content-Type": "application/json",
+      "Content-Type": delivery.content_type,
       "X-Webhook-Event-Id": String(delivery.event_id),
       "X-Webhook-Delivery-Id": String(delivery.id),
       "X-Webhook-Source": delivery.source,

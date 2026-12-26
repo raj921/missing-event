@@ -2,12 +2,13 @@
 // It starts its own workers, and deletes only the rows it made.
 import "dotenv/config";
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
+import { promisify } from "node:util";
 
 import { createDb, createPool } from "../src/prisma/db.ts";
 import { saveResult } from "../worker/deliver.ts";
@@ -74,16 +75,16 @@ async function createApp(name: string, url = `${stubUrl}/${name}`, builtIn = tru
 }
 
 /** Saves events the way the ingest route does, but only for the given apps. */
-async function queue(name: string, count: number, apps: number[], type = "charge.succeeded") {
+async function queue(name: string, count: number, apps: number[], type = "charge.succeeded", headers = {}) {
   await pool.query(
     `with new_events as (
        insert into events (source_id, external_id, type, headers, raw_body)
-       select (select id from sources where slug = 'stripe'), $1 || n, $2, '{}', '{"n":' || n || '}'
+       select (select id from sources where slug = 'stripe'), $1 || n, $2, $5, '{"n":' || n || '}'
        from generate_series(1, $3) n returning id
      )
      insert into deliveries (event_id, app_id)
      select e.id, a from new_events e, unnest($4::int[]) a`,
-    [`${run}_${name}_`, type, count, apps]
+    [`${run}_${name}_`, type, count, apps, JSON.stringify(headers)]
   );
 }
 
@@ -172,6 +173,7 @@ try {
       assert.equal(headers["x-webhook-source"], "stripe");
       assert.equal(headers["x-webhook-type"], "charge.??succeeded");
       assert.equal(headers["x-webhook-attempt"], "1");
+      assert.equal(headers["content-type"], "application/json");
       assert.match(body, /^\{"n":\d+\}$/);
 
       await until("a second try to the failing app", 6_000, async () =>
@@ -190,6 +192,15 @@ try {
         assert(mostOpen.get(path)! <= 5, `${path} got ${mostOpen.get(path)} at once`);
       }
       return `20 delivered in ${ms} ms`;
+    }),
+
+    check("an app is told the format the sender used", async () => {
+      const app = await createApp("form");
+      // GitHub sends this unless someone picks JSON.
+      const format = "application/x-www-form-urlencoded";
+      await queue("form", 1, [app], "push", { "content-type": format });
+      await until("delivery", 5_000, async () => (await statuses(app)).delivered);
+      assert.equal(received.find((r) => r.path === "/form")!.headers["content-type"], format);
     }),
 
     check("a delivery left by a crashed worker is recorded, then delivered", async () => {
@@ -263,6 +274,37 @@ try {
       assert.equal((await first(refused)).error_type, "connection_refused");
     }),
   ]);
+
+  await check("seeding again keeps two demo apps, even if one was renamed", async () => {
+    const { rows: apps } = await pool.query(
+      "select * from apps where mock_mode is not null and id <> all($1::int[]) order by id", [appIds]
+    );
+    const { rows: sources } = await pool.query("select id, name, signing_secret from sources");
+    const ids = apps.map(({ id }) => id);
+    assert.equal(ids.length, 2, "run npm run db:seed first");
+    try {
+      await pool.query("update apps set name = $1 where id = $2", [`${run} renamed`, ids[0]]);
+      await promisify(execFile)(process.execPath, ["src/prisma/seed.ts"]);
+      const { rows } = await pool.query(
+        "select id from apps where mock_mode is not null and id <> all($1::int[]) order by id", [appIds]
+      );
+      assert.deepEqual(rows.map(({ id }) => id), ids);
+    } finally {
+      await pool.query(
+        "delete from apps where mock_mode is not null and id <> all($1::int[])", [[...ids, ...appIds]]
+      );
+      for (const app of apps) {
+        await pool.query(
+          `update apps set name = $2, url = $3, is_active = $4, timeout_ms = $5, max_concurrency = $6,
+             retry_profile = $7, mock_mode = $8 where id = $1`,
+          [app.id, app.name, app.url, app.is_active, app.timeout_ms, app.max_concurrency, app.retry_profile, app.mock_mode]
+        );
+      }
+      for (const { id, name, signing_secret } of sources) {
+        await pool.query("update sources set name = $2, signing_secret = $3 where id = $1", [id, name, signing_secret]);
+      }
+    }
+  });
 
   await check("killing the worker mid-batch loses nothing", async () => {
     const app = await createApp("crash");

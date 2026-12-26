@@ -67,6 +67,7 @@ The site runs on Vercel, Postgres on Supabase and the worker on Render, all in S
 - There is no login. Anyone with the link can read events, resend them and add an app. Use made-up data only.
 - When something needs Riya, Home shows it. There is no email or Slack message yet.
 - Webhooks over 4.5 MB are refused by Vercel before our code runs. GitHub can send up to 25 MB.
+- A webhook body must be UTF-8 text, which is what Stripe, Shopify and GitHub send. One with other bytes is refused.
 - The worker runs on a free host that sleeps when nobody calls it, so a timer calls it every 10 minutes. If that timer stops, deliveries wait until the worker wakes. Saved events are not affected.
 - The Events page reads the whole event history on each load. It takes about half a second with 20,000 events and needs paging by date past about 50,000.
 - An app can be added and edited, but not paused or removed.
