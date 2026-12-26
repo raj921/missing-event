@@ -29,3 +29,14 @@ test("removes NUL characters, which Postgres can't store", () => {
     customerRef: "a@example.com",
   });
 });
+
+test("accepts event types and bodies it has never seen", () => {
+  const read = (body: string) => extractEvent("stripe", body, new Headers());
+  assert.equal(read('{"id":"evt_2","type":"brand.new"}').type, "brand.new");
+  assert.equal(read('{"id":"evt_3"}').type, "unknown");
+  assert.equal(read("[1,2]").type, "unknown");
+  for (const body of ["", "not json", "<xml/>"]) {
+    assert.equal(read(body).type, "raw/unparsed");
+    assert(read(body).externalId);
+  }
+});
