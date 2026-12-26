@@ -26,7 +26,7 @@ export function isPublicAddress(address: string) {
   return publicIpv6.check(address, "ipv6") && !notPublic.check(address, "ipv6");
 }
 
-export class BlockedAddressError extends Error {}
+export class BlockedAddressError extends Error { }
 
 // Runs as part of connecting, so DNS can't change between the check and the request.
 const publicLookup: LookupFunction = (hostname, options, callback) => {

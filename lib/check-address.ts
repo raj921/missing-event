@@ -1,8 +1,7 @@
 const privateHost =
   /^(localhost|.+\.(localhost|local|internal)|(0|10|127)(\.\d+){3}|192\.168(\.\d+){2}|169\.254(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|\[(::|f[cde]).*\])$/
 
-/** Returns what is wrong with an app's address, or undefined if it is fine. */
-// shortcut: only reads the text of the address, the server check in plan 06 also looks up where a name points.
+
 export function checkAddress(address: string) {
   const url = URL.parse(address.trim())
   if (!url || !/^https?:$/.test(url.protocol))
