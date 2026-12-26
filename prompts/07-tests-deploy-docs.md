@@ -48,10 +48,10 @@ A live, verified URL that survives every reviewer stress test, paired with crisp
 ## Verification Plan
 - **Automated checks:** `npm run typecheck && npm run lint && npm test`
 - **Live Incognito URL Checklist (Laptop + 390px Phone):**
-  - [ ] Fire 100 events in under 10s -> all 100 recorded, 0 lost.
-  - [ ] Switch Orders App to Fail -> observe retries + automatic Outage Report -> restore Orders App -> 1-click recover all missed events.
-  - [ ] Send event to Healthy Secondary App + Failing/Slow Orders App -> Secondary App delivers immediately with zero delay.
-  - [ ] Navigate entire app without instructions on laptop (including keyboard) and phone.
+  - [x] Fire 100 events in under 10s -> all 100 recorded, 0 lost.
+  - [x] Switch Orders App to Fail -> observe retries + automatic Outage Report -> restore Orders App -> 1-click recover all missed events.
+  - [x] Send event to Healthy Secondary App + Failing/Slow Orders App -> Secondary App delivers immediately with zero delay.
+  - [ ] Navigate entire app without instructions on laptop (including keyboard) and phone. *(26 Dec: passes live at 1440px and 390px; a real phone is still to do.)*
   - [ ] Check GitHub repo, live URL, and `/ai` folder in a private browser window for zero leaked secrets.
 
 ## Close-Out Report
