@@ -203,12 +203,18 @@ try {
     }
   });
 } finally {
-  await pool.query(
+  // Holds the deliveries first, so a running worker can't save a try halfway through.
+  const client = await pool.connect();
+  await client.query("begin");
+  await client.query("select 1 from deliveries where event_id = any($1::bigint[]) for update", [savedIds]);
+  await client.query(
     "delete from attempts where delivery_id in (select id from deliveries where event_id = any($1::bigint[]))",
     [savedIds]
   );
-  await pool.query("delete from deliveries where event_id = any($1::bigint[])", [savedIds]);
-  const { rowCount } = await pool.query("delete from events where id = any($1::bigint[])", [savedIds]);
+  await client.query("delete from deliveries where event_id = any($1::bigint[])", [savedIds]);
+  const { rowCount } = await client.query("delete from events where id = any($1::bigint[])", [savedIds]);
+  await client.query("commit");
+  client.release();
   console.log(`Removed ${rowCount} test events.`);
   await pool.end();
 }
