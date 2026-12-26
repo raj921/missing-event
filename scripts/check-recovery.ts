@@ -146,9 +146,10 @@ try {
       "select count(distinct customer_ref)::int as customers from events where id = any($1::bigint[])",
       [events]
     );
-    const { endedAt, needsAttentionIds, ...rest } = report;
+    const { endedAt, needsAttentionIds, timeline, ...rest } = report;
     assert.equal(endedAt, null);
     assert.equal(needsAttentionIds.length, 20);
+    assert.deepEqual([timeline.arrived.length, timeline.delivered.length, timeline.gaveUp.length], [20, 0, 20]);
     assert.deepEqual(
       { ...rest, startedAt: undefined },
       {

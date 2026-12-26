@@ -6,46 +6,47 @@ import { ArrowLeft, ChevronDown, RotateCw, X } from "lucide-react"
 import { SendAgain } from "@/app/events/send-again"
 import { PillTab } from "@/components/pill-tab"
 import { Button } from "@/components/ui/button"
-import {
-  apps,
-  resend,
-  type AppKey,
-  type Delivery,
-  type SampleEvent,
-} from "@/lib/sample-events"
+import { resend } from "@/lib/call-api"
+import type { App } from "@/lib/data/apps"
+import type { EventDetails } from "@/lib/data/events"
+import { useClock } from "@/lib/use-clock"
 import { cn, focusRing } from "@/lib/utils"
 
-const minutes = (time: string) =>
-  Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+import { duration, plural, tryText } from "@/lib/words"
 
-function triesTitle(tries: Delivery["tries"]) {
-  if (tries.length === 1) return "1 try"
-  const day = 24 * 60
-  const span =
-    (minutes(tries[0].at) - minutes(tries[tries.length - 1].at) + day) % day
-  const length =
-    span >= 120
-      ? `${Math.round(span / 60)} hours`
-      : `${span} minute${span === 1 ? "" : "s"}`
-  return `${tries.length} tries in ${length}`
+/** The body with line breaks, or exactly as it came if it isn't JSON. */
+function pretty(text: string) {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return text
+  }
 }
 
-// shortcut: made-up headers, show the stored ones in plan 06.
-const headersOf = (event: SampleEvent) => ({
-  "content-type": "application/json",
-  ...{
-    Stripe: { "stripe-signature": "t=1766628840,v1=5257a869e7ecebeda32affa6" },
-    Shopify: { "x-shopify-topic": event.type },
-    GitHub: { "x-github-event": event.type },
-  }[event.source],
-})
-
-export function EventDetails({ event }: { event: SampleEvent }) {
+export function EventPanel({
+  event,
+  apps,
+  now,
+  closeHref,
+}: {
+  event: EventDetails
+  apps: App[]
+  now: number
+  closeHref: string
+}) {
   const router = useRouter()
-  const [appKey, setAppKey] = useState<AppKey>(
+  const clock = useClock(now)
+  const sent = apps.flatMap((app) => {
+    const delivery = event.deliveries.find(({ appId }) => appId === app.id)
+    return delivery ? { app, delivery } : []
+  })
+  const [appId, setAppId] = useState(
     () =>
-      apps.find(({ key }) => event[key].status !== "Delivered")?.key ?? "orders"
+      (sent.find(({ delivery }) => delivery.status !== "Delivered") ?? sent[0])
+        ?.app.id
   )
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string>()
   const [confirming, setConfirming] = useState(false)
   const [copyLabel, setCopyLabel] = useState("Copy")
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -54,35 +55,40 @@ export function EventDetails({ event }: { event: SampleEvent }) {
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
     return () =>
-      document.getElementById(event.id)?.focus({ preventScroll: true })
+      document
+        .getElementById(`event-${event.id}`)
+        ?.focus({ preventScroll: true })
   }, [event.id])
 
   useEffect(() => {
     function closeOnEscape(key: KeyboardEvent) {
       if (key.key === "Escape" && !document.querySelector("dialog[open]"))
-        router.replace("/events", { scroll: false })
+        router.replace(closeHref, { scroll: false })
     }
     window.addEventListener("keydown", closeOnEscape)
     return () => window.removeEventListener("keydown", closeOnEscape)
-  }, [router])
+  }, [router, closeHref])
 
-  const app = apps.find(({ key }) => key === appKey)!
-  const { status, problem, tries } = event[appKey]
-  const answered = tries.filter(({ code }) => code)
-  const refused = tries.filter(({ code }) => !code)
-  const body = JSON.stringify(
-    { id: event.id, type: event.type, data: event.data },
-    null,
-    2
-  )
+  const body = event.bodyCut ? event.body : pretty(event.body)
+  const shown = sent.find(({ app }) => app.id === appId)
+  const tries = shown?.delivery.history ?? []
+  const [latest] = tries
 
-  function send() {
-    resend([{ id: event.id, app: appKey }])
+  async function send() {
+    if (!shown) return
+    setSending(true)
+    const result = await resend({
+      deliveryId: shown.delivery.id,
+      includeDelivered: true,
+    })
+    setSending(false)
+    setError(result.error)
+    router.refresh()
   }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(body)
+      await navigator.clipboard.writeText(event.body)
       setCopyLabel("Copied")
     } catch {
       setCopyLabel("Copy blocked by the browser")
@@ -97,7 +103,7 @@ export function EventDetails({ event }: { event: SampleEvent }) {
     >
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 lg:px-8">
         <Link
-          href="/events"
+          href={closeHref}
           replace
           scroll={false}
           className={cn(
@@ -121,11 +127,11 @@ export function EventDetails({ event }: { event: SampleEvent }) {
             </h2>
             <p className="tracking-[0.015em] wrap-anywhere text-muted-foreground">
               {event.summary ?? `${event.source} ${event.type}`}, arrived{" "}
-              {event.arrived}
+              {clock.when(event.at)}
             </p>
           </div>
           <Link
-            href="/events"
+            href={closeHref}
             replace
             scroll={false}
             aria-label="Close"
@@ -140,84 +146,78 @@ export function EventDetails({ event }: { event: SampleEvent }) {
         </div>
 
         <div role="group" aria-label="App" className="mt-6 flex flex-wrap">
-          {apps.map(({ key, name }) => (
+          {sent.map(({ app, delivery }) => (
             <PillTab
-              key={key}
-              pressed={key === appKey}
-              onClick={() => setAppKey(key)}
+              key={app.id}
+              pressed={app.id === appId}
+              onClick={() => {
+                setAppId(app.id)
+                setError(undefined)
+              }}
             >
-              <span>
-                {name.replace(" App", "")}
-                <span className="max-md:sr-only"> App</span>
-              </span>
+              <span className="max-w-44 truncate">{app.name}</span>
               <span
                 className={cn(
                   "font-normal",
-                  event[key].status === "Gave up" && "text-failed-text",
-                  event[key].status === "Delivered" && "text-delivered-text"
+                  delivery.status === "Gave up" && "text-failed-text",
+                  delivery.status === "Delivered" && "text-delivered-text"
                 )}
               >
-                {event[key].status}
+                {delivery.status}
               </span>
             </PillTab>
           ))}
         </div>
 
-        <div className="mt-6 rounded-panel bg-card p-5">
-          <p className="text-sm text-muted-foreground">
-            What {app.name} said last
-          </p>
-          <pre className="mt-2 overflow-x-auto font-mono text-xs/5 md:text-sm">
-            {problem ? `{ "error": "${problem}" }` : `{ "ok": true }`}
-          </pre>
-        </div>
+        {shown ? (
+          <>
+            <div className="mt-6 rounded-panel bg-card p-5">
+              <p className="text-sm wrap-anywhere text-muted-foreground">
+                What {shown.app.name} said last
+              </p>
+              <pre className="mt-2 max-h-60 overflow-auto font-mono text-xs/5 md:text-sm">
+                {latest
+                  ? latest.response || latest.errorMessage || tryText(latest)
+                  : "Nothing yet. The first try is on its way."}
+              </pre>
+            </div>
 
-        <h3 className="mt-6 pb-2 font-medium tracking-[0.015em]">
-          {triesTitle(tries)}
-        </h3>
-        <ul className="text-sm">
-          {answered.map(({ at, code, ms, resent }) => (
-            <li
-              key={at}
-              className="grid grid-cols-[3.625rem_1fr_auto] border-t py-3 lg:grid-cols-[8.5rem_1fr_auto] lg:py-2"
-            >
-              <span className="font-mono tabular-nums">{at}</span>
-              <span
-                className={
-                  code === 200 ? "text-delivered-text" : "text-failed-text"
-                }
-              >
-                Answered {code}
-                {resent && ", resent by you"}
-              </span>
-              <span className="font-mono text-muted-foreground tabular-nums">
-                {ms?.toLocaleString("en-US")} ms
-              </span>
-            </li>
-          ))}
-          {refused.length > 0 && (
-            <li className="border-t">
-              <details className="group">
-                <Summary>
-                  <span className="lg:grid lg:grid-cols-[8.5rem_1fr]">
-                    <span className="block font-mono tabular-nums">
-                      {refused[refused.length - 1].at} to {refused[0].at}
-                    </span>
-                    {refused.length} connections refused while the app was down
+            <h3 className="mt-6 pb-2 font-medium tracking-[0.015em]">
+              {plural(tries.length, "try").replace("trys", "tries")}
+              {tries.length > 1 &&
+                ` in ${duration(latest.at - tries[tries.length - 1].at)}`}
+            </h3>
+            <ul className="text-sm">
+              {tries.map((attempt) => (
+                <li
+                  key={attempt.id}
+                  className="grid grid-cols-[8.5rem_1fr_auto] gap-x-2 border-t py-3 lg:py-2"
+                >
+                  <span className="font-mono tabular-nums">
+                    {clock.exact(attempt.at)}
                   </span>
-                </Summary>
-                <ul className="pb-3 text-muted-foreground lg:pl-34">
-                  {refused.map(({ at }, i) => (
-                    <li key={i} className="py-1">
-                      <span className="mr-4 font-mono tabular-nums">{at}</span>
-                      Connection refused
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </li>
-          )}
-        </ul>
+                  <span
+                    className={
+                      attempt.errorType
+                        ? "text-failed-text"
+                        : "text-delivered-text"
+                    }
+                  >
+                    {tryText(attempt)}
+                    {attempt.resent && ", resent"}
+                  </span>
+                  <span className="font-mono text-muted-foreground tabular-nums">
+                    {attempt.ms.toLocaleString("en-US")} ms
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-muted-foreground">
+            This event wasn’t sent anywhere. There were no apps when it arrived.
+          </p>
+        )}
 
         <div className="mt-6 flex items-center justify-between gap-4">
           <h3 className="font-medium tracking-[0.015em]">Event body</h3>
@@ -234,6 +234,11 @@ export function EventDetails({ event }: { event: SampleEvent }) {
           </button>
         </div>
         <pre className="overflow-x-auto font-mono text-sm">{body}</pre>
+        {event.bodyCut && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            This is the start of a very long body. All of it is saved and sent.
+          </p>
+        )}
 
         <details className="group mt-6 border-t">
           <Summary>
@@ -242,7 +247,7 @@ export function EventDetails({ event }: { event: SampleEvent }) {
             </span>
           </Summary>
           <dl className="flex flex-col gap-3 pb-3 font-mono text-sm">
-            {Object.entries(headersOf(event)).map(([name, value]) => (
+            {event.headers.map(([name, value]) => (
               <div key={name}>
                 <dt className="text-muted-foreground">{name}</dt>
                 <dd className="wrap-anywhere">{value}</dd>
@@ -252,35 +257,50 @@ export function EventDetails({ event }: { event: SampleEvent }) {
         </details>
       </div>
 
-      <div className="flex flex-col gap-2 border-t px-4 py-3 md:flex-row md:items-center md:justify-between lg:px-8">
-        <p role="status" className="text-sm text-muted-foreground">
-          {tries[0].resent ? (
-            `Sent again at ${tries[0].at}. ${app.name} accepted it.`
-          ) : (
-            <span className="max-md:hidden">
-              Earlier tries stay in the history.
+      {shown && (
+        <div className="flex flex-col gap-2 border-t px-4 py-3 md:flex-row md:items-center md:justify-between lg:px-8">
+          <p role="status" className="text-sm text-muted-foreground">
+            {error ? (
+              <span className="text-failed-text">{error}</span>
+            ) : latest?.resent && !latest.errorType ? (
+              `Sent again at ${clock.exact(latest.at)}. ${shown.app.name} accepted it.`
+            ) : (
+              <span className="max-md:hidden">
+                Earlier tries stay in the history.
+              </span>
+            )}
+          </p>
+          <Button
+            className="h-12 min-w-0 gap-2 bg-clip-border px-6 text-base md:h-11"
+            // One that is still being sent goes out on its own.
+            disabled={
+              sending ||
+              shown.delivery.status === "Sending" ||
+              shown.delivery.status === "Retrying"
+            }
+            onClick={() =>
+              shown.delivery.status === "Delivered"
+                ? setConfirming(true)
+                : send()
+            }
+          >
+            <RotateCw aria-hidden strokeWidth={1.5} />
+            <span className="truncate md:max-w-60">
+              Resend to {shown.app.name}
             </span>
-          )}
-        </p>
-        <Button
-          className="h-12 gap-2 bg-clip-border px-6 text-base md:h-11"
-          onClick={() =>
-            status === "Delivered" ? setConfirming(true) : send()
-          }
-        >
-          <RotateCw aria-hidden strokeWidth={1.5} />
-          Resend to {app.name}
-        </Button>
-      </div>
+          </Button>
+        </div>
+      )}
 
-      {confirming && (
+      {confirming && shown && (
         <SendAgain
           title="Send this one again?"
           onConfirm={send}
           onClose={() => setConfirming(false)}
         >
-          {app.name} already accepted this event at {tries[0].at}. If it doesn’t
-          check for repeats,{" "}
+          {shown.app.name} already accepted this event
+          {latest && ` at ${clock.when(latest.at)}`}. If it doesn’t check for
+          repeats,{" "}
           {event.customer
             ? `${event.customer} could get a second order.`
             : "it could handle the same event twice."}

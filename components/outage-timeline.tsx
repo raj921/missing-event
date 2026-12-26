@@ -1,119 +1,150 @@
 import { X } from "lucide-react"
 
-// Minutes after 02:00, one per event.
-// shortcut: sample data from the design, replace with a database query in plan 06.
-const arrived = [
-  11.32, 11.63, 11.68, 11.73, 12.02, 12.07, 12.15, 12.43, 12.52, 12.99, 13.14,
-  13.25, 13.57, 14.07, 14.1, 14.29, 14.6, 14.98, 15.2, 16.23, 17.38, 17.6,
-  17.69, 18.26, 19.95, 20.58, 21.05, 21.14, 22.55, 23.55, 23.62, 24.35, 24.39,
-  24.57, 24.88, 27.4, 28.36, 28.53, 28.89, 29.08, 29.2, 29.38, 29.56,
-]
-const delivered = [
-  30.02, 30.05, 30.14, 30.27, 30.35, 30.38, 30.47, 30.8, 30.81, 30.93, 31.57,
-  31.62, 32.29, 32.34, 32.37, 32.47, 32.5, 32.91, 32.93, 33.0, 33.06, 33.13,
-  33.13, 33.35, 33.44, 33.55, 33.55, 33.87, 34.21, 34.5, 34.68, 35.95, 37.65,
-  37.75, 37.9, 37.94, 37.97, 38.03, 40.19, 40.68, 40.96,
-]
-const gaveUp = [72.5, 78.4]
+import type { OutageReport } from "@/lib/outages/compute-reports"
+import type { useClock } from "@/lib/use-clock"
+import { duration, plural } from "@/lib/words"
 
-const ticks = [
-  { minute: 0, label: "02:00", className: "hidden md:block" },
-  { minute: 10, label: "02:10", className: "-translate-x-1/2" },
-  { minute: 30, label: "02:30", className: "-translate-x-1/2" },
-  { minute: 50, label: "02:50", className: "-translate-x-1/2" },
-  { minute: 70, label: "03:10", className: "-translate-x-1/2" },
-  {
-    minute: 90,
-    label: "03:30",
-    className: "hidden -translate-x-full md:block",
-  },
+const SECOND = 1_000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+const steps = [
+  ...[1, 5, 10, 15, 30].map((n) => n * SECOND),
+  ...[1, 2, 5, 10, 15, 30].map((n) => n * MINUTE),
+  ...[1, 2, 3, 6, 12, 24, 48].map((n) => n * HOUR),
 ]
 
-// --start and --span are the visible minutes. Phones show a shorter range.
-const at = (minute: number) => ({
-  left: `calc((${minute} - var(--start)) / var(--span) * 100%)`,
-})
+/** One bar per event an outage caught, on real times. */
+export function OutageTimeline({
+  report,
+  now,
+  clock,
+}: {
+  report: OutageReport
+  now: number
+  clock: ReturnType<typeof useClock>
+}) {
+  const { arrived, delivered, gaveUp } = report.timeline
+  const start = Date.parse(report.startedAt)
+  const end = report.endedAt ? Date.parse(report.endedAt) : now
+  const last = Math.max(end, ...delivered, ...gaveUp)
+  const padding = Math.max(last - start, SECOND) * 0.04
+  const from = start - padding
+  const span = last + padding - from
 
-export function OutageTimeline() {
+  const percent = (time: number) =>
+    Math.min(100, Math.max(0, ((time - from) / span) * 100))
+  const at = (time: number) => ({ left: `${percent(time)}%` })
+
+  const step = steps.find((size) => span / size <= 4) ?? steps[steps.length - 1]
+  const offset = new Date(from).getTimezoneOffset() * MINUTE
+  const ticks: number[] = []
+  let tick = Math.ceil((from - offset) / step) * step + offset
+  // The last tenth stays free, so a label never runs off a phone.
+  for (; tick < from + span * 0.9; tick += step) ticks.push(tick)
+
+  const lanes = [
+    { label: `${arrived.length} arrived`, times: arrived, bar: "bg-input" },
+    {
+      label: `${delivered.length} delivered`,
+      times: delivered,
+      bar: "bg-delivered",
+    },
+  ]
+  const length = duration(end - start)
+
   return (
-    <section aria-labelledby="overnight" className="mt-4 flex flex-col gap-6">
+    <section aria-labelledby="timeline" className="mt-4 flex flex-col gap-6">
       <h2
-        id="overnight"
+        id="timeline"
         className="text-xl/7 font-light md:text-2xl md:tracking-[-0.01em]"
       >
-        Overnight, 25 December
+        What happened, {clock.day(start)}
       </h2>
 
       <div
         role="img"
-        aria-label={`Orders App was down from 02:10 to 02:30. ${arrived.length} events arrived, ${delivered.length} were delivered by 02:41, and ${gaveUp.length} gave up at 03:12 and 03:18.`}
-        className="relative h-42 text-sm whitespace-nowrap text-muted-foreground [--span:80] [--start:5] md:[--span:90] md:[--start:0]"
+        aria-label={`${report.appName} ${
+          report.endedAt
+            ? `was down from ${clock.exact(start)} to ${clock.exact(end)}`
+            : `has been down since ${clock.exact(start)}`
+        }. ${plural(arrived.length, "event")} arrived, ${delivered.length} got through and ${gaveUp.length} gave up.`}
+        className="grid grid-cols-[6rem_1fr] text-sm whitespace-nowrap text-muted-foreground md:grid-cols-[10rem_1fr]"
       >
-        <div
-          className="absolute top-6 h-29 bg-card md:top-0 md:h-35"
-          style={{ ...at(10), width: "calc(20 / var(--span) * 100%)" }}
-        />
-        <p
-          className="absolute top-0 font-medium text-foreground md:top-1.5 md:pl-3"
-          style={at(10)}
-        >
-          Down 20 minutes
-        </p>
+        <div className="border-b pt-8">
+          {lanes.map(({ label }) => (
+            <p key={label} className="flex h-13 items-center tabular-nums">
+              {label}
+            </p>
+          ))}
+          {gaveUp.length > 0 && (
+            <p className="flex h-10 items-center font-medium text-failed-text tabular-nums">
+              {gaveUp.length} gave up
+            </p>
+          )}
+        </div>
 
-        <p className="absolute top-10.5 hidden md:block">Arrived</p>
-        {arrived.map((minute, i) => (
-          <span
-            key={i}
-            className="absolute top-8 h-10 w-px bg-input md:w-0.5"
-            style={at(minute)}
+        <div className="relative border-b pt-8">
+          <div
+            className="absolute inset-y-0 bg-card"
+            style={{ ...at(start), right: `${100 - percent(end)}%` }}
           />
-        ))}
-        <p className="absolute top-10.5 pl-2 md:hidden" style={at(30)}>
-          {arrived.length} arrived
-        </p>
-
-        <p className="absolute top-23.5 hidden md:block">Delivered</p>
-        {delivered.map((minute, i) => (
-          <span
-            key={i}
-            className="absolute top-21 h-10 w-px bg-delivered md:w-0.5"
-            style={at(minute)}
-          />
-        ))}
-        <p className="absolute top-23.5 pl-2 md:pl-3" style={at(41.3)}>
-          {delivered.length} delivered
-          <span className="hidden md:inline"> by 02:41</span>
-        </p>
-
-        {gaveUp.map((minute) => (
-          <X
-            key={minute}
-            className="absolute top-24 size-4 -translate-x-1/2 text-failed"
-            style={at(minute)}
-          />
-        ))}
-        <p
-          className="absolute top-18 -translate-x-3/4 font-medium text-failed-text md:top-23.5 md:translate-x-0 md:pl-5"
-          style={at(78.4)}
-        >
-          {gaveUp.length} gave up
-        </p>
-
-        <div className="absolute inset-x-0 top-35 border-t" />
-        {ticks.map(({ minute, label, className }) => (
           <p
-            key={label}
-            className={`absolute top-38 font-mono text-xs tabular-nums ${className}`}
-            style={at(minute)}
+            className="absolute top-1.5 pl-2 font-medium text-foreground"
+            style={at(start)}
           >
-            {label}
+            {report.endedAt ? `Down ${length}` : `Down for ${length} so far`}
           </p>
-        ))}
+          {lanes.map(({ label, times, bar }) => (
+            <div key={label} className="relative h-13">
+              {times.map((time, i) => (
+                <span
+                  key={i}
+                  className={`absolute top-1.5 h-10 w-px md:w-0.5 ${bar}`}
+                  style={at(time)}
+                />
+              ))}
+            </div>
+          ))}
+          {gaveUp.length > 0 && (
+            <div className="relative h-10">
+              {gaveUp.map((time, i) => (
+                <X
+                  key={i}
+                  className="absolute top-3 size-4 -translate-x-1/2 text-failed"
+                  style={at(time)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="relative col-start-2 mt-3 h-4 font-mono text-xs tabular-nums">
+          {clock.ready &&
+            ticks.map((time) => (
+              <p
+                key={time}
+                className="absolute -translate-x-1/2"
+                style={at(time)}
+              >
+                {step < MINUTE ? clock.seconds(time) : clock.minutes(time)}
+              </p>
+            ))}
+        </div>
       </div>
 
       <p className="tracking-[0.015em]">
-        38 connections refused, 5 timed out. 12 payments were caught in it.
+        {report.reasons}. {whoWasCaught(report)}
       </p>
     </section>
   )
+}
+
+function whoWasCaught(report: OutageReport) {
+  const { paymentsAndOrders, customers, eventsWithoutCustomer } = report
+  const who = customers ? `, from ${plural(customers, "customer")}` : ""
+  const unknown = eventsWithoutCustomer
+    ? ` ${plural(eventsWithoutCustomer, "event")} didn’t name a customer.`
+    : ""
+  const verb = paymentsAndOrders === 1 ? "was" : "were"
+  return `${paymentsAndOrders} of them ${verb} about payments or orders${who}.${unknown}`
 }

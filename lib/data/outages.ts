@@ -39,6 +39,8 @@ export async function getOutageReports() {
   const deliveries = await db.query(
     db.raw.sql`
       SELECT d.id, d.status, e.type, e.customer_ref,
+        (extract(epoch FROM e.received_at) * 1000)::float8 AS arrived_at,
+        (extract(epoch FROM d.updated_at) * 1000)::float8 AS settled_at,
         (SELECT t.trigger FROM public.attempts t
          WHERE t.delivery_id = d.id AND t.error_type IS NULL
          ORDER BY t.id DESC LIMIT 1) AS delivered_by
@@ -57,6 +59,8 @@ export async function getOutageReports() {
         type: "pg/text@1",
         customer_ref: { codecId: "pg/text@1", nullable: true },
         delivered_by: { codecId: "pg/text@1", nullable: true },
+        arrived_at: "pg/float8@1",
+        settled_at: "pg/float8@1",
       })
       .build()
   );

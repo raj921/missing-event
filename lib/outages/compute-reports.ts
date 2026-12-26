@@ -15,6 +15,9 @@ export interface DeliveryState {
   delivered_by: string | null;
   type: string;
   customer_ref: string | null;
+  arrived_at: number;
+  /** When its status last changed. */
+  settled_at: number;
 }
 
 export interface OutageReport {
@@ -35,6 +38,8 @@ export interface OutageReport {
   retrying: number;
   needsAttention: number;
   needsAttentionIds: string[];
+  /** When each caught event arrived, got through or gave up, in milliseconds. */
+  timeline: { arrived: number[]; delivered: number[]; gaveUp: number[] };
 }
 
 const reasonText: Record<string, string> = {
@@ -139,6 +144,13 @@ export function computeReports(
           retrying: count(({ status }) => status === "pending" || status === "delivering"),
           needsAttention: dead.length,
           needsAttentionIds: dead.map(({ id }) => id.toString()),
+          timeline: {
+            arrived: caught.map(({ arrived_at }) => arrived_at),
+            delivered: caught
+              .filter(({ status }) => status === "delivered")
+              .map(({ settled_at }) => settled_at),
+            gaveUp: dead.map(({ settled_at }) => settled_at),
+          },
         };
       })
     )

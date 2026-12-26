@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readAppSettings } from "@/lib/app-settings";
 import { db } from "@/lib/db";
 
 type RouteContext = {
@@ -8,6 +9,7 @@ type RouteContext = {
 const VALID_MOCK_MODES = new Set(["healthy", "fail_500", "slow_timeout"] as const);
 type MockMode = "healthy" | "fail_500" | "slow_timeout";
 
+/** Takes `{ mock_mode }` for a demo app, or the full settings for any app. */
 export async function PATCH(request: Request, { params }: RouteContext) {
   const { appId } = await params;
   const id = Number(appId);
@@ -29,7 +31,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   const mockMode = body.mock_mode;
-  if (typeof mockMode !== "string" || !VALID_MOCK_MODES.has(mockMode as MockMode)) {
+  const changesMode = "mock_mode" in body;
+  if (changesMode && (typeof mockMode !== "string" || !VALID_MOCK_MODES.has(mockMode as MockMode))) {
     return NextResponse.json(
       { error: "mock_mode must be healthy, fail_500, or slow_timeout" },
       { status: 400 }
@@ -40,6 +43,16 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const app = await db.orm.public.Apps.where({ id }).first();
     if (!app) {
       return NextResponse.json({ error: "App not found" }, { status: 404 });
+    }
+    if (!changesMode) {
+      const { settings, error } = await readAppSettings(
+        body,
+        app.mock_mode === null ? undefined : app.url
+      );
+      if (!settings) return NextResponse.json({ error }, { status: 400 });
+      return NextResponse.json(
+        await db.orm.public.Apps.where({ id }).updateFirst(settings)
+      );
     }
     if (app.mock_mode === null) {
       return NextResponse.json(

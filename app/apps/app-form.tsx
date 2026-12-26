@@ -2,16 +2,10 @@ import { useEffect, useRef, useState } from "react"
 import { CircleAlert, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { callApi } from "@/lib/call-api"
 import { checkAddress } from "@/lib/check-address"
+import type { App } from "@/lib/data/apps"
 import { cn, focusRing, radioStyle } from "@/lib/utils"
-
-export type AppSettings = {
-  name: string
-  address: string
-  seconds: number
-  atOnce: number
-  retry: "standard" | "demo"
-}
 
 const retryOptions = [
   {
@@ -33,14 +27,16 @@ const inputStyle = cn(
 
 export function AppForm({
   app,
-  onSave,
+  onSaved,
   onCancel,
 }: {
-  app?: AppSettings
-  onSave: (settings: AppSettings) => void
+  app?: App
+  onSaved: () => void
   onCancel: () => void
 }) {
   const [addressError, setAddressError] = useState<string>()
+  const [formError, setFormError] = useState<string>()
+  const [saving, setSaving] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const addressRef = useRef<HTMLInputElement>(null)
 
@@ -50,23 +46,40 @@ export function AppForm({
     headingRef.current?.focus({ preventScroll: true })
   }, [])
 
-  function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const address = String(data.get("address")).trim()
-    const error = checkAddress(address)
+    // A built-in demo app keeps its own address, which only this site can reach.
+    const error = app?.mode ? undefined : checkAddress(address)
     setAddressError(error)
+    setFormError(undefined)
     if (error) {
       addressRef.current?.focus()
       return
     }
-    onSave({
-      name: String(data.get("name")).trim(),
-      address,
-      seconds: Number(data.get("seconds")),
-      atOnce: Number(data.get("atOnce")),
-      retry: data.get("retry") === "demo" ? "demo" : "standard",
-    })
+    setSaving(true)
+    const saved = await callApi(
+      app ? "PATCH" : "POST",
+      app ? `/apps/${app.id}` : "/apps",
+      {
+        name: String(data.get("name")).trim(),
+        url: address,
+        timeout_ms: Number(data.get("seconds")) * 1000,
+        max_concurrency: Number(data.get("atOnce")),
+        retry_profile: data.get("retry"),
+      }
+    )
+    setSaving(false)
+    if (!saved.error) {
+      onSaved()
+    } else if (saved.status === 400) {
+      // The form checks everything else, so what's left is where the address leads.
+      setAddressError(saved.error)
+      addressRef.current?.focus()
+    } else {
+      setFormError(saved.error)
+    }
   }
 
   return (
@@ -107,8 +120,9 @@ export function AppForm({
           spellCheck={false}
           placeholder="https://"
           defaultValue={app?.address}
+          readOnly={Boolean(app?.mode)}
           aria-invalid={addressError ? true : undefined}
-          aria-describedby={addressError ? "address-error" : undefined}
+          aria-describedby="address-note"
           onChange={() => setAddressError(undefined)}
           className={cn(
             inputStyle,
@@ -116,13 +130,22 @@ export function AppForm({
           )}
         />
         {addressError && (
-          <p id="address-error" className="flex gap-2 text-sm text-failed-text">
+          <p
+            id="address-note"
+            role="alert"
+            className="flex gap-2 text-sm text-failed-text"
+          >
             <CircleAlert
               aria-hidden
               className="mt-0.5 size-4 shrink-0"
               strokeWidth={1.5}
             />
             {addressError}
+          </p>
+        )}
+        {app?.mode && (
+          <p id="address-note" className="text-sm text-muted-foreground">
+            This demo app is built in, so its address stays the same.
           </p>
         )}
       </div>
@@ -173,9 +196,15 @@ export function AppForm({
         ))}
       </fieldset>
 
+      {formError && (
+        <p role="alert" className="text-sm text-failed-text">
+          {formError}
+        </p>
+      )}
       <div className="flex flex-col gap-2 md:flex-row">
         <Button
           type="submit"
+          disabled={saving}
           className="h-12 gap-2 bg-clip-border px-7 text-base"
         >
           {!app && <Plus aria-hidden strokeWidth={1.5} />}

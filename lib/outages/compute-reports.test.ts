@@ -20,6 +20,8 @@ const state = (id: number, status: string, more: Partial<DeliveryState> = {}): D
   delivered_by: status === "delivered" ? "auto" : null,
   type: "payment_intent.succeeded",
   customer_ref: `customer-${id}`,
+  arrived_at: id,
+  settled_at: id * 10,
   ...more,
 });
 
@@ -111,6 +113,7 @@ test("the report counts every caught event once", () => {
     retrying: 1,
     needsAttention: 1,
     needsAttentionIds: ["1"],
+    timeline: { arrived: [1, 2, 3, 4], delivered: [20, 30], gaveUp: [10] },
   });
 });
 
