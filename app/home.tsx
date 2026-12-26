@@ -211,7 +211,7 @@ export function Home({
           {apps.map((app) => (
             <li
               key={app.id}
-              className="grid gap-y-1 border-t py-4 tracking-[0.015em] lg:grid-cols-[21rem_20rem_1fr] lg:py-5"
+              className="grid gap-y-1 border-t py-4 tracking-[0.015em] lg:grid-cols-[21rem_20rem_1fr] lg:gap-x-8 lg:py-5"
             >
               <p className="font-medium wrap-anywhere">{app.name}</p>
               <AppStatus app={app} when={clock.when} className="lg:text-base" />
@@ -246,7 +246,7 @@ function LastOutage({
   const end = Date.parse(report.endedAt!)
   const format = end - start < 120_000 ? clock.seconds : clock.minutes
   return (
-    <div className="grid gap-y-1 border-t py-4 tracking-[0.015em] lg:grid-cols-[21rem_20rem_1fr] lg:py-5">
+    <div className="grid gap-y-1 border-t py-4 tracking-[0.015em] lg:grid-cols-[21rem_20rem_1fr] lg:gap-x-8 lg:py-5">
       <p className="font-medium wrap-anywhere">
         {report.appName}, {clock.day(start)}
       </p>
