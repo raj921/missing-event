@@ -38,7 +38,7 @@ One of the two still needed a sign-in, but Claude could browse the other and sea
 
 > Read render.com/agents.md and set up my environment What if we use render, okay, with Vercel and Sopobase?
 
-A day earlier Claude had checked my plans and said the free Render worker wouldn't work as planned, because Render has no free background workers and its free web services sleep after 15 minutes. It put Fly.io in the plan instead. Later we planned for Railway, where my database was, but that needed a paid plan or a trial that could run out during the review. So I brought Render back. It works: the worker runs as a small web service, and a timer in Supabase calls it every 10 minutes to keep it awake. That is what is live now, and it costs nothing.
+A day earlier Claude had checked my plans and said the free Render worker wouldn't work as planned, because Render has no free background workers and its free web services sleep after 15 minutes. It put Fly.io in the plan instead. Later we planned for Railway, where my database was. Claude warned that my trial credit could run out during the review, but I first chose to stay on Railway anyway. A few minutes later I changed my mind and suggested Render for the worker, with Vercel and Supabase, because it gave more on the free tier. It works: the worker runs as a small web service, and a timer in Supabase calls it every 10 minutes to keep it awake. That is what is live now, and it costs nothing.
 
 ## Rules files, skills and setup
 
@@ -51,16 +51,17 @@ This is the prompt where I used four of them together:
 
 > So, can you complete the? Yeah. Hey, can you complete the entire mobile the other mobile section and also test the end-to-end is responsiveness is working good on mobile also? Okay. /ponytail  ultra /slop-guard  /shahid-skills  /ai-design-resources
 
-I wrote the first version of some parts myself, including the database schema and the route that receives webhooks, and asked Claude to review them. The review found that two Shopify events about the same order could be treated as one. That is now fixed and tested.
+I drafted the initial database schema myself, with some AI help to refine it, and wrote the first version of the route that receives webhooks, then asked Claude to review them. The review found that two Shopify events about the same order could be treated as one. That is now fixed and tested.
 
 ## Tools and models
 
 - Claude Code with Claude Opus 5.6. Every reply in these sessions came from that model, apart from three connection errors.
+- Google Gemini (web chat) on 24 December to draft the initial `CLAUDE.md`, `AGENTS.md`, `prompts/README.md`, `prompts/template.md`, and the 7 plan files (`prompts/01`–`07`), adapting Adrian's (JavaScript Mastery) workflow from *"Software Engineering with AI | Build & Scale a Full Stack SaaS with Claude Code"* (`youtube.com/watch?v=J6kttoGEiA4`).
 - Paper for the screen designs, with 21st.dev, getdesign.md and Vibrant Design for reference.
 - shadcn/ui with UI SDK, restyled.
 - Vercel, Supabase and Render for hosting.
 
-TODO(Raj): name the tool that wrote the first `CLAUDE.md` and plans I pasted in on 24 December, and any AI used in the editor.
+TODO(Raj): save the Gemini planning chat into `/ai/sessions/` alongside the redacted Claude Code sessions.
 
 ## One thing in Paxel's report I disagree with
 
