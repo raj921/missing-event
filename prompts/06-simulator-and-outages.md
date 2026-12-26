@@ -1,5 +1,5 @@
 # 06 — Built-In Simulator, Live Data Wiring, Outage Reports & Bulk Replay
-**Status:** Approved. Steps 1 to 3 built and checked locally; the screens still show sample data (step 4)
+**Status:** Approved. Steps 1 to 5 built and checked locally, not deployed. Step 6 is partly done
 **Branch:** plan-06-simulator-and-outages
 
 ## Request
@@ -19,6 +19,8 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
 - **Decision:** Only an event that has not failed before can open an outage. — **Why:** After the app is back, a bad order can keep failing for an hour. The order is the problem then, and Home must not say the app is down.
 - **Decision:** A try that was already waiting when the app came back counts toward the outage that just ended. — **Why:** A timeout can finish seconds after the first success, and would look like a new outage.
 - **Decision:** Reports cover the last 7 days, and send times without a time zone label. — **Why:** The browser knows Riya's time zone and the server does not.
+- **Decision:** Times stay blank until the page runs in the browser. — **Why:** The server doesn't know the visitor's time zone, and a wrong time is worse than none.
+- **Decision:** The details panel shows only headers the sender set. — **Why:** The site is public, and our host adds internal headers to stored requests.
 - **Decision:** A resend goes out 25 at a time, 2 seconds apart for each app. — **Why:** It protects an app that just came back, and 200 events still finish going out in about 15 seconds.
 - **Decision:** Block private and internal addresses for every app URL people add. — **Why:** The live app has no login, so a stranger could otherwise make our worker call internal services.
 
@@ -59,20 +61,20 @@ Anyone can open the app with zero external servers, switch the Orders App to Fai
      - Check when the app is saved (clear form error) and again on every delivery, connecting to the exact address that was checked so DNS can't change in between.
      - Built-in apps skip the check because their URL is built from `APP_URL` on the server, never from user input. Local proof scripts mark their stub apps as built-in, so there is no setting that turns the check off.
      - The API never lets a caller set `mock_mode` on an app they added.
-  6. **Live UI Wiring:** Replace the sample data with real API/Postgres queries; poll every 2s while any delivery is `pending` or `delivering`, and pause/slow when everything is settled.
+  6. **Live UI Wiring:** Replace the sample data with real API/Postgres queries; each page reloads its data every 3 s while events are moving, every 15 s when they are not, and not at all while the tab is hidden or offline.
 - **Invariants:** Preserves all 8 invariants from `CLAUDE.md`; screens from Plan 02 keep their layout.
 - **Failure Modes:**
   - Replaying an already-`delivered` event accidentally -> require explicit confirmation for replaying delivered events, default bulk replay to `dead` only.
   - Self-calling `localhost` vs deployed public URL in Simulator -> resolve base URL cleanly from env (`APP_URL`) or internal handler.
-- **Trade-offs:** Adaptive polling (2s when active, idle when quiet) over SSE/WebSockets -> rock-solid behind every free-tier reverse proxy with zero reconnect bugs.
+- **Trade-offs:** Adaptive polling (3s when active, 15s when quiet) over SSE/WebSockets -> rock-solid behind every free-tier reverse proxy with zero reconnect bugs.
 
 ## Implementation Steps
 1. *(Done)* Implement `POST /api/mock-apps/[appId]` and `PATCH /api/apps/[appId]` (toggling `mock_mode` on built-in apps only) and `POST /api/apps` (adding new apps, with the safe URL check).
 2. *(Done)* Implement `POST /api/simulate` (single event + 100-event signed burst).
 3. *(Done)* Implement `lib/outages/compute-reports.ts` and `POST /api/deliveries/replay`.
-4. Replace the sample data with live Postgres queries, connect the actions (toggle app mode, fire events, single/bulk replay, add app), add adaptive polling, then delete the sample data. No made-up number may stay on a screen.
+4. *(Done)* Replace the sample data with live Postgres queries, connect the actions (toggle app mode, fire events, single/bulk replay, add app), add adaptive polling, then delete the sample data. No made-up number may stay on a screen.
 5. *(Done)* Add and run `scripts/check-recovery.ts` (`npm run check:recovery`).
-6. Finish what Plans 01 and 02 left: `J`/`K` keys on Events, the "Sending" status, a contrast test for both themes, exact versions for `@ui-sdk/*`, and an Events page check with 150 or more real events.
+6. Finish what Plans 01 and 02 left. *(Done)*: `J`/`K` keys on Events, the "Sending" status and an Events page check with 150 or more real events. Left: a contrast test for both themes and exact versions for `@ui-sdk/*`.
 
 ## Verification Plan
 - **Automated checks (`npm run check:recovery`):**
