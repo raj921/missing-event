@@ -6,7 +6,6 @@ import {
   type Try,
 } from "@/lib/words"
 
-export const PAGE_SIZE = 50
 /** The most text of an event body the details panel shows. */
 const MAX_BODY = 200_000
 

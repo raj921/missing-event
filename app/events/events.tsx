@@ -17,6 +17,7 @@ import type {
   EventRow,
   getEvents,
 } from "@/lib/data/events"
+import { MAX_SHOWN, nextShown } from "@/lib/event-paging"
 import { useClock } from "@/lib/use-clock"
 import { cn, focusRing } from "@/lib/utils"
 import {
@@ -73,9 +74,10 @@ export function Events({
   }
 
   function filter(changes: Record<string, string>) {
-    startLoading(() =>
-      router.replace(address({ show: "", ...changes }), { scroll: false })
-    )
+    // Takes along a search still waiting for the typing to stop.
+    clearTimeout(typing.current)
+    const next = address({ show: "", q: query.trim(), ...changes })
+    startLoading(() => router.replace(next, { scroll: false }))
   }
 
   function search(text: string) {
@@ -102,11 +104,22 @@ export function Events({
         links[index < 0 ? 0 : index + step]?.focus()
       }
     }
+    // A waiting search must not undo the link someone just followed.
+    function onClick(event: MouseEvent) {
+      if ((event.target as Element).closest("a")) clearTimeout(typing.current)
+    }
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener("click", onClick, true)
+    return () => {
+      clearTimeout(typing.current)
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("click", onClick, true)
+    }
   }, [])
 
   const { rank, appId, source, limit } = filters
+  const matching = rank < 0 ? counts.all : counts.byStatus[rank]
+  const more = nextShown(limit, matching)
   const shownApps = apps.filter(({ id }) => !appId || id === appId)
   const shownIn = (event: EventRow) =>
     event.deliveries.filter((delivery) => !appId || delivery.appId === appId)
@@ -146,7 +159,6 @@ export function Events({
   }
 
   function clearFilters() {
-    clearTimeout(typing.current)
     setQuery("")
     filter({ status: "", source: "", app: "", q: "" })
   }
@@ -422,9 +434,9 @@ export function Events({
                 )
               })}
             </ul>
-            {rows.length === limit && (
+            {more && (
               <Link
-                href={address({ show: String(limit + 50) })}
+                href={address({ show: String(more) })}
                 prefetch={false}
                 scroll={false}
                 replace
@@ -435,6 +447,12 @@ export function Events({
               >
                 Show 50 more
               </Link>
+            )}
+            {!more && matching > limit && (
+              <p className="border-t px-4 py-4 text-muted-foreground">
+                These are the first {MAX_SHOWN.toLocaleString("en-US")}. Search
+                or filter to find the rest.
+              </p>
             )}
           </div>
         )}

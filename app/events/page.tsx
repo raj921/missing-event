@@ -4,12 +4,10 @@ import { getApps } from "@/lib/data/apps"
 import {
   getEventDetails,
   getEvents,
-  PAGE_SIZE,
   type EventFilters,
 } from "@/lib/data/events"
+import { readShown } from "@/lib/event-paging"
 import { statusSlugs } from "@/lib/words"
-
-const MAX_SHOWN = 1_000
 
 // The address holds the filters and the open event, so a link to either works
 // and the phone's back gesture closes the event.
@@ -24,16 +22,17 @@ export default async function EventsPage({
       ? value.slice(0, 200).replaceAll("\0", "")
       : ""
   }
-  const wholeNumber = (name: string, max: number) => {
-    const value = Number(read(name))
-    return Number.isInteger(value) && value > 0 && value <= max ? value : 0
-  }
+  const appId = Number(read("app"))
   const filters: EventFilters = {
     rank: statusSlugs.indexOf(read("status")),
     source: read("source"),
-    appId: wholeNumber("app", 2_147_483_647),
+    // The largest id the column can hold.
+    appId:
+      Number.isInteger(appId) && appId > 0 && appId <= 2_147_483_647
+        ? appId
+        : 0,
     query: read("q"),
-    limit: Math.max(PAGE_SIZE, wholeNumber("show", MAX_SHOWN)),
+    limit: readShown(read("show")),
   }
   const [events, apps, open] = await Promise.all([
     getEvents(filters),
