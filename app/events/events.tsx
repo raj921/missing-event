@@ -409,19 +409,18 @@ export function Events({
                     ))}
 
                     <div className="col-span-2 col-start-2 @4xl:hidden">
-                      {problems.map(({ app, delivery }) => (
-                        <p
-                          key={app.id}
-                          className={statusColor[delivery!.status]}
-                        >
-                          {app.name}:{" "}
-                          {deliveryText(
-                            delivery!,
-                            now,
-                            clock.when
-                          ).toLowerCase()}
-                        </p>
-                      ))}
+                      {problems.map(({ app, delivery }) => {
+                        const status = deliveryText(delivery!, now, clock.when)
+                        return (
+                          <p
+                            key={app.id}
+                            className={statusColor[delivery!.status]}
+                          >
+                            {app.name}:{" "}
+                            {status[0].toLowerCase() + status.slice(1)}
+                          </p>
+                        )
+                      })}
                       {problems.length === 0 && (
                         <DeliveredTo
                           names={deliveries

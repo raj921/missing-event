@@ -152,7 +152,7 @@ export function Home({
             {needsYou.map((event) => (
               <li
                 key={event.id}
-                className="relative grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 border-t py-4 text-sm lg:grid-cols-[18rem_19rem_1fr_auto] lg:items-center lg:gap-x-4"
+                className="relative grid grid-cols-1 gap-y-1 border-t py-4 text-sm lg:grid-cols-[18rem_19rem_1fr_auto] lg:items-center lg:gap-x-4"
               >
                 <div className="min-w-0">
                   <p className="font-medium wrap-anywhere lg:text-base lg:tracking-[0.015em]">
@@ -172,7 +172,7 @@ export function Home({
                 <p className="hidden font-mono wrap-anywhere lg:block">
                   {event.source} {event.type}
                 </p>
-                <p className="order-last col-span-2 font-mono wrap-anywhere lg:order-0 lg:col-span-1">
+                <p className="order-last font-mono wrap-anywhere lg:order-0">
                   {answerText({
                     code: event.status_code,
                     errorType: event.error_type,
