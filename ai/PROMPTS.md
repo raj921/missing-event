@@ -42,10 +42,10 @@ A day earlier Claude had checked my plans and said the free Render worker wouldn
 
 ## Rules files, skills and setup
 
-- **`CLAUDE.md`** holds the rules that must not break, such as "save before answering the sender", plus the design dos and don'ts.
-- **`prompts/`** has one plan per part. The rule was no code before I approved the plan. I broke it for the screens, which I built first, and then had the plans rewritten to match. Finished plans end with what was checked and what wasn't.
-- **`docs/DESIGN.md`** and 25 screenshots hold the approved design, so every session built the same look. Lint rules block raw colors, shadows, gradients and odd text sizes.
-- **Skills:** `ponytail` for less code, `slop-guard` to turn a correction into a lint rule or test, `shahid-skills` and `ai-design-resources` for the interface, `prisma-8` because this version is newer than what the model remembers, and `ego-browser` for sites where I was signed in.
+- `CLAUDE.md` holds the rules that must not break, such as "save before answering the sender", plus the design dos and don'ts.
+- `prompts/` has one plan per part. The rule was no code before I approved the plan. I broke it for the screens, which I built first, and then had the plans rewritten to match. Finished plans end with what was checked and what wasn't.
+- `docs/DESIGN.md` and 25 screenshots hold the approved design, so every session built the same look. Lint rules block raw colors, shadows, gradients and odd text sizes.
+- Skills: `ponytail` for less code, `slop-guard` to turn a correction into a lint rule or test, `shahid-skills` and `ai-design-resources` for the interface, `prisma-8` because this version is newer than what the model remembers, and `ego-browser` for sites where I was signed in.
 
 This is the prompt where I used four of them together:
 
@@ -56,15 +56,15 @@ I drafted the initial database schema myself, with some AI help to refine it, an
 ## Tools and models
 
 - Claude Code with Claude Opus 5.6. Every reply in these sessions came from that model, apart from three connection errors.
-- Google Gemini (web chat) on 24 December to draft the initial `CLAUDE.md`, `AGENTS.md`, `prompts/README.md`, `prompts/template.md`, and the 7 plan files (`prompts/01`–`07`), adapting Adrian's (JavaScript Mastery) workflow from *"Software Engineering with AI | Build & Scale a Full Stack SaaS with Claude Code"* (`youtube.com/watch?v=J6kttoGEiA4`).
+- Google Gemini (web chat) on 24 December to draft the initial `CLAUDE.md`, `AGENTS.md`, `prompts/README.md`, `prompts/template.md`, and the 7 plan files (`prompts/01` to `07`), adapting Adrian's (JavaScript Mastery) workflow from *"Software Engineering with AI | Build & Scale a Full Stack SaaS with Claude Code"* (`youtube.com/watch?v=J6kttoGEiA4`).
 - Paper for the screen designs, with 21st.dev, getdesign.md and Vibrant Design for reference.
 - shadcn/ui with UI SDK, restyled.
 - Vercel, Supabase and Render for hosting.
 
-The initial Gemini web chat used to adapt the planning templates wasn't exported; all Claude Code and Antigravity sessions for the build are in `/ai/sessions/`.
+I did not export the Gemini web chat I used to adapt the planning templates. All Claude Code and Antigravity sessions from the build are in `/ai/sessions/`.
 
 ## One thing in Paxel's report I disagree with
 
-Paxel reported **21 hours across 5 sessions**, but I actually spent about **9.4 hours** hands-on. I took breaks with sessions left open instead of closing them, so Paxel counted idle time as active work.
+Paxel says 21 hours across 5 sessions, but I spent about 9.4 hours working on it. I took breaks and left the sessions open instead of closing them, so Paxel counted idle time as work.
 
 Full report: [paxel-report.pdf](paxel-report.pdf) (public link: https://paxel.ycombinator.com/results/qthulep7). Paxel's current `Report #1` format does not show the 5 numeric dimension scores mentioned in the brief.
