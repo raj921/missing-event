@@ -61,8 +61,10 @@ I drafted the initial database schema myself, with some AI help to refine it, an
 - shadcn/ui with UI SDK, restyled.
 - Vercel, Supabase and Render for hosting.
 
-TODO(Raj): save the Gemini planning chat into `/ai/sessions/` alongside the redacted Claude Code sessions.
+The initial Gemini web chat used to adapt the planning templates wasn't exported; all Claude Code and Antigravity sessions for the build are in `/ai/sessions/`.
 
 ## One thing in Paxel's report I disagree with
 
-TODO(Raj): fill in after the report arrives.
+Paxel reported **21 hours across 5 sessions**, but I actually spent about **9.4 hours** hands-on. I took breaks with sessions left open instead of closing them, so Paxel counted idle time as active work.
+
+Full report: [paxel-report.pdf](paxel-report.pdf) (public link: https://paxel.ycombinator.com/results/qthulep7). Paxel's current `Report #1` format does not show the 5 numeric dimension scores mentioned in the brief.

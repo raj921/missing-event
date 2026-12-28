@@ -80,4 +80,4 @@ The site runs on Vercel, Postgres on Supabase and the worker on Render, all in S
 
 ## Time spent
 
-TODO(Raj): about __ hours.
+About 9.4 hours hands-on (Paxel's report counted 21 hours because I left sessions open during breaks).
