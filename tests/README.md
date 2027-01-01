@@ -21,7 +21,6 @@ You need Node 24 and PostgreSQL 15 or newer running on port 5432, with its `crea
 ```bash
 git clone https://github.com/raj921/missing-event.git
 cd missing-event
-git checkout e2e-tests
 npm install
 npm run test:e2e
 ```
