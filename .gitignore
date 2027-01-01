@@ -48,3 +48,6 @@ dist/
 .devin/skills/
 skills-lock.json
 !.env.example
+
+# e2e run output
+/.e2e/

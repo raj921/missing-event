@@ -55,8 +55,19 @@ Then open http://localhost:3000.
 | `npm run check:ingest` | 100 events at once are all saved, duplicates are saved once, bad signatures are refused |
 | `npm run check:isolation` | A slow or failing app never holds up another, and a killed worker loses nothing |
 | `npm run check:recovery` | An outage is reported correctly, and a resend recovers every event and keeps its history |
+| `npm run test:e2e` | The same outage as a person sees it, in a real browser |
 
-`check:ingest` needs the site running. `check:recovery` needs the site and the worker. `check:isolation` starts its own workers, so stop yours first. The last two refuse to run on anything but a local database.
+`check:ingest` needs the site running. `check:recovery` needs the site and the worker. `check:isolation` starts its own workers, so stop yours first. `check:isolation` and `check:recovery` refuse to run on anything but a local database.
+
+`test:e2e` uses [e2e](https://e2e.com) and needs no model or API key. It builds the site, makes its own local database called `missing_event_e2e`, and starts the site on port 3100 with the real worker. It takes about two minutes, because one test waits out the real retries. It checks that:
+
+- the other app still gets every event while one is down
+- Home says how many events need you once the tries run out
+- one button resends all 100
+- a short outage heals without anyone pressing Resend
+- a resent event keeps its earlier tries
+
+The tests are in [tests/outage.e2e.ts](tests/outage.e2e.ts). If one fails, `.e2e/results/` has a trace of each step and `.e2e/logs/` has what the site and the worker printed.
 
 ## Hosting
 
